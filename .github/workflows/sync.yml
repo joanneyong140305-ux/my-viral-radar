@@ -5,6 +5,15 @@ on:
     # 默认:每周一 11:00 大马时间(UTC 03:00)。想改时间就编辑这一行的 cron。
     - cron: "0 3 * * 1"
   workflow_dispatch:
+    inputs:
+      what:
+        description: "要抓哪个平台"
+        type: choice
+        default: "全部"
+        options:
+          - "全部"
+          - "只抓 IG"
+          - "只抓小红书"
 
 jobs:
   sync:
@@ -15,9 +24,19 @@ jobs:
         with:
           python-version: "3.12"
       - name: Sync competitors
+        if: ${{ inputs.what != '只抓小红书' }}
         env:
           TRACKER: IG
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python sync_content.py
+      - name: Sync 小红书
+        if: ${{ inputs.what != '只抓 IG' }}
+        # 一起跑的时候,小红书抓不到也不会拖垮 IG;单独跑小红书时失败会显示红色
+        continue-on-error: ${{ inputs.what != '只抓小红书' }}
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python sync_xhs.py
