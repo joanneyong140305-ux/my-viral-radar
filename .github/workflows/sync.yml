@@ -14,7 +14,9 @@ on:
           - "全部"
           - "只抓 IG"
           - "只抓小红书"
+          - "只抓 Facebook"
 
+# 一起跑的时候,小红书 / Facebook 抓不到也不会拖垮 IG;单独跑时失败会显示红色
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -24,7 +26,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Sync competitors
-        if: ${{ inputs.what != '只抓小红书' }}
+        if: ${{ !startsWith(inputs.what, '只抓') || inputs.what == '只抓 IG' }}
         env:
           TRACKER: IG
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
@@ -32,11 +34,18 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python sync_content.py
       - name: Sync 小红书
-        if: ${{ inputs.what != '只抓 IG' }}
-        # 一起跑的时候,小红书抓不到也不会拖垮 IG;单独跑小红书时失败会显示红色
+        if: ${{ !startsWith(inputs.what, '只抓') || inputs.what == '只抓小红书' }}
         continue-on-error: ${{ inputs.what != '只抓小红书' }}
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python sync_xhs.py
+      - name: Sync Facebook
+        if: ${{ !startsWith(inputs.what, '只抓') || inputs.what == '只抓 Facebook' }}
+        continue-on-error: ${{ inputs.what != '只抓 Facebook' }}
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python sync_fb.py
