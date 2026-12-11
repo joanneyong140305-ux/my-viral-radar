@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh"><head>
+<html lang="zh">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta http-equiv="refresh" content="60">
 <script>
 /* 主题:light(默认)/ dark / system,存在 localStorage 'vr-theme',整个网站共用 */
 (function () {
@@ -25,24 +25,569 @@
   window.addEventListener('storage', function (e) { if (e.key === KEY) { pref = e.newValue || 'light'; changed(); } });
 })();
 </script>
-<title>爆款雷达 · 还在加载</title>
+<title>Ediie 儿科医生</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root{color-scheme:light;--bg:#f5f6fa;--text:#151b26;--muted:#586276;--faint:#8a93a4;--ring:#dfe3ea}
-  :root[data-theme="dark"]{color-scheme:dark;--bg:#0a0d13;--text:#e8e8ea;--muted:#9a9aa2;--faint:#6e6e78;--ring:#2a2f3a}
-  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
-       background:var(--bg);color:var(--text);text-align:center;padding:24px;
-       font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
-  .spin{width:34px;height:34px;margin:0 auto 26px;border:3px solid var(--ring);
-        border-top-color:#ff785a;border-radius:50%;animation:s 1s linear infinite}
-  @keyframes s{to{transform:rotate(360deg)}}
-  h1{font-size:23px;margin:0 0 14px;font-weight:600}
-  p{margin:8px 0;color:var(--muted);font-size:15px;line-height:1.75}
-  .hint{margin-top:30px;font-size:13.5px;color:var(--faint)}
-  @media(prefers-reduced-motion:reduce){.spin{animation:none}}
-</style></head><body><div>
-  <div class="spin"></div>
-  <h1>你的页面还在加载中,请稍等</h1>
-  <p>第一次大约需要 20-60 分钟。</p>
-  <p>这一页会自己刷新,你可以先去忙别的。</p>
-  <p class="hint">等很久都没变?回到安装 SOP 第 7 步,<br>到仓库的 Actions 看 Sync Content 有没有跑完。</p>
-</div></body></html>
+  :root {
+    color-scheme: light;
+    --bg: #f5f6fa; --card: #ffffff; --card-hi: #f2f4f8; --border: #e1e5ed; --border-hi: #c8d0dd;
+    --text: #151b26; --muted: #586276; --faint: #8a93a4; --accent: #2563eb; --green: #11905a;
+    --orange: #c2690b; --pink: #d6336c; --red: #d92d2d; --fire1: #ff8a3d; --fire2: #ff4d6d; --hot: #e0561f;
+    --header-bg: rgba(245,246,250,.88); --inset: #f5f6fa; --embed: #eceff5;
+    --shim-a: #eceff5; --shim-b: #f8f9fc; --scroll: #c8d0dd; --scroll-hi: #a9b3c3; --ghost: #b3bccb;
+    --cnt-bg: rgba(21,27,38,.06); --shadow: rgba(30,40,60,.13); --overlay: rgba(245,246,250,.92);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0a0d13; --card: #11151d; --card-hi: #151a24; --border: #1d2430; --border-hi: #2c3546;
+    --text: #e8ecf3; --muted: #8a94a6; --faint: #5b6577; --accent: #5ea1ff; --green: #3fd68f;
+    --orange: #f0a33f; --pink: #ff6b9d; --red: #ff5c5c; --fire1: #ff8a3d; --fire2: #ff4d6d; --hot: #ff7a4d;
+    --header-bg: rgba(10,13,19,.86); --inset: #0c0f16; --embed: #080b10;
+    --shim-a: #0b0e15; --shim-b: #121826; --scroll: #232c3b; --scroll-hi: #2c3546; --ghost: #2c3546;
+    --cnt-bg: rgba(255,255,255,.06); --shadow: rgba(0,0,0,.45); --overlay: rgba(6,8,12,.88);
+  }
+  :root {
+    --font: 'Inter', -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    --disp: 'Space Grotesk', 'Inter', -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scrollbar-color: var(--scroll) var(--bg); }
+  body { background: var(--bg); color: var(--text); font-family: var(--font);
+    -webkit-font-smoothing: antialiased; }
+  ::selection { background: rgba(94,161,255,.3); }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--scroll); border-radius: 8px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--scroll-hi); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+  .ic { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2;
+    stroke-linecap: round; stroke-linejoin: round; fill: none; flex: none; }
+
+  header { position: sticky; top: 0; z-index: 50; background: var(--header-bg);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border); padding: 13px 20px 12px; }
+  .hrow { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; max-width: 1440px; margin: 0 auto; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+  .mark { width: 31px; height: 31px; border-radius: 9px; display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--fire1), var(--fire2));
+    box-shadow: 0 4px 16px rgba(255,92,80,.35); }
+  .mark .ic { width: 17px; height: 17px; color: #fff; }
+  h1 { font-family: var(--disp); font-size: 16.5px; font-weight: 700; letter-spacing: .2px; white-space: nowrap; line-height: 1.15; }
+  h1 small { display: block; color: var(--faint); font-family: var(--font); font-weight: 400;
+    font-size: 10.5px; letter-spacing: 0; }
+
+  .search { position: relative; }
+  .search > .ic { position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+    color: var(--faint); width: 13.5px; pointer-events: none; }
+  input#fSearch { background: var(--card); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 12px 8px 32px; font-size: 13px; font-family: var(--font);
+    width: 200px; transition: border-color .18s, background .18s; }
+  input#fSearch:hover { border-color: var(--border-hi); }
+  input#fSearch:focus { border-color: var(--accent); outline: none; }
+  input#fSearch::placeholder { color: var(--faint); }
+
+  select, .btn { background: var(--card); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 11px; font-size: 13px; font-family: var(--font);
+    cursor: pointer; transition: border-color .18s, background .18s, color .18s;
+    display: inline-flex; align-items: center; gap: 6px; }
+  select:hover, .btn:hover { border-color: var(--border-hi); background: var(--card-hi); }
+  .btn:active { transform: scale(.97); }
+  .btn.on { border-color: var(--accent); color: var(--accent); background: rgba(94,161,255,.08); }
+
+  .tabs { display: flex; gap: 7px; flex-wrap: wrap; max-width: 1440px; margin: 12px auto 0; }
+  .trow { display: flex; align-items: flex-start; gap: 10px; max-width: 1440px; margin: 12px auto 0; }
+  .trow .tabs { flex: 1; margin: 0; }
+  .tab { display: inline-flex; align-items: center; gap: 7px; background: var(--card);
+    border: 1px solid var(--border); border-radius: 999px; padding: 6.5px 14px;
+    font-size: 13px; color: var(--muted); cursor: pointer; user-select: none;
+    transition: border-color .18s, background .18s, color .18s, transform .18s; }
+  .tab:hover { border-color: var(--border-hi); color: var(--text); }
+  .tab .cnt { font-family: var(--disp); font-weight: 600; font-size: 11px;
+    background: var(--cnt-bg); padding: 1.5px 7.5px; border-radius: 99px;
+    font-variant-numeric: tabular-nums; }
+  .tab.on { color: var(--text);
+    background: linear-gradient(135deg, rgba(255,138,61,.15), rgba(255,77,109,.15));
+    border-color: rgba(255,120,90,.45); }
+  .tab.on .cnt { background: rgba(255,120,90,.25); }
+  body.dragging .tab.droppable { border-style: dashed; border-color: var(--accent); }
+  .tab.over { background: rgba(94,161,255,.22); color: var(--text); transform: scale(1.07); }
+
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; max-width: 1440px; margin: 9px auto 0; align-items: center; }
+  .chips .lbl { font-size: 12px; color: var(--faint); margin-right: 2px; }
+  .chip2 { display: inline-flex; align-items: center; gap: 5.5px; background: var(--card);
+    border: 1px solid var(--border); border-radius: 999px; padding: 4.5px 12px;
+    font-size: 12px; color: var(--muted); cursor: pointer; user-select: none;
+    transition: border-color .18s, color .18s, background .18s;
+    font-variant-numeric: tabular-nums; }
+  .chip2 .ic { width: 12.5px; height: 12.5px; }
+  .chip2:hover { border-color: var(--border-hi); color: var(--text); }
+  .chip2.on { border-color: rgba(240,163,63,.6); color: var(--orange); background: rgba(240,163,63,.08); }
+
+  main { max-width: 1440px; margin: 22px auto; padding: 0 20px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(305px, 1fr)); gap: 18px; }
+
+  .card { position: relative; background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden; display: flex; flex-direction: column;
+    transition: transform .22s cubic-bezier(.2,.7,.3,1), border-color .22s, box-shadow .22s;
+    animation: fadeUp .45s cubic-bezier(.2,.7,.3,1) both; }
+  .card:hover { transform: translateY(-3px); border-color: var(--border-hi);
+    box-shadow: 0 12px 32px var(--shadow); }
+  .card.outlier::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--fire1), var(--fire2)); z-index: 2; }
+  .card[draggable] { cursor: grab; }
+  .card.lifting { opacity: .45; }
+  .card.saved { border-color: var(--green); }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+  .embed { position: relative; width: 100%; aspect-ratio: 4/5; background: var(--embed); }
+  .embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .embed .ph { position: absolute; inset: 0; display: grid; place-items: center;
+    background: linear-gradient(110deg, var(--shim-a) 8%, var(--shim-b) 18%, var(--shim-a) 33%);
+    background-size: 200% 100%; animation: shimmer 1.5s linear infinite; }
+  .embed .ph .ic { width: 30px; height: 30px; color: var(--ghost); stroke-width: 1.6; }
+  @keyframes shimmer { to { background-position-x: -200%; } }
+
+  .meta { padding: 13px 15px 14px; display: flex; flex-direction: column; gap: 9px; }
+  .row1 { display: flex; align-items: center; gap: 7px; font-size: 13px; flex-wrap: wrap; }
+  .handle { color: var(--ghost); cursor: grab; display: inline-flex; }
+  .handle .ic { width: 13px; height: 13px; }
+  .who { font-weight: 600; color: var(--accent); text-decoration: none; }
+  .who:hover { text-decoration: underline; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 500;
+    padding: 2.5px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+  .badge .ic { width: 10.5px; height: 10.5px; }
+  .badge.bnew { color: var(--pink); border-color: rgba(255,107,157,.45); background: rgba(255,107,157,.07); }
+  .badge.bhorse { color: var(--orange); border-color: rgba(240,163,63,.45); background: rgba(240,163,63,.07); }
+  .badge.bbait { color: var(--accent); border-color: rgba(94,161,255,.4); background: rgba(94,161,255,.07); }
+  .date { margin-left: auto; color: var(--faint); font-size: 11px; font-variant-numeric: tabular-nums; }
+
+  .nums { display: flex; gap: 6px; flex-wrap: wrap; }
+  .num { display: inline-flex; align-items: center; gap: 5px; background: var(--inset);
+    border: 1px solid var(--border); border-radius: 9px; padding: 5px 9px;
+    font-size: 11px; color: var(--muted); }
+  .num .ic { width: 11.5px; height: 11.5px; }
+  .num b { font-family: var(--disp); color: var(--text); font-size: 12.5px; font-weight: 600;
+    font-variant-numeric: tabular-nums; }
+  .num.hot { border-color: rgba(255,122,77,.35); }
+  .num.hot .ic, .num.hot b { color: var(--hot); }
+  .num.x { border-color: rgba(240,163,63,.35); }
+  .num.x .ic, .num.x b { color: var(--orange); }
+  .num.er .ic, .num.er b { color: var(--green); }
+
+  .cap { color: var(--muted); font-size: 12.5px; line-height: 1.55; display: -webkit-box;
+    -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+  .cap.open { -webkit-line-clamp: unset; }
+  .cap b { color: var(--text); font-weight: 600; }
+  .ai { border-left: 2px solid var(--orange); background: rgba(240,163,63,.06);
+    padding: 8px 11px; border-radius: 0 10px 10px 0; font-size: 12px; line-height: 1.65;
+    color: var(--muted); }
+  .ai b { color: var(--orange); font-weight: 600; }
+  .mine { border-left: 2px solid var(--green); background: rgba(63,214,143,.06);
+    padding: 8px 11px; border-radius: 0 10px 10px 0; font-size: 12px; line-height: 1.65;
+    color: var(--muted); cursor: pointer; display: -webkit-box; -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; }
+  .mine.open { -webkit-line-clamp: unset; }
+  .mine b { color: var(--green); font-weight: 600; }
+
+  .srow { display: flex; align-items: center; gap: 7px; }
+  .srow label { font-size: 12px; color: var(--faint); }
+  .status { flex: 1; padding: 6px 9px; font-size: 12.5px; }
+  .status.s未处理 { color: var(--muted); }
+  .status.s拍摄中 { color: var(--orange); border-color: rgba(240,163,63,.5); }
+  .status.s已处理 { color: var(--green); border-color: rgba(63,214,143,.5); }
+  .status.s跳过 { color: var(--red); border-color: rgba(255,92,92,.5); }
+  .abtn { display: inline-flex; align-items: center; gap: 5px; background: var(--inset);
+    color: var(--muted); border: 1px solid var(--border); border-radius: 9px;
+    padding: 6px 10px; font-size: 11.5px; font-family: var(--font); cursor: pointer;
+    text-decoration: none; transition: color .18s, border-color .18s, transform .1s; }
+  .abtn .ic { width: 12px; height: 12px; }
+  .abtn:hover { color: var(--accent); border-color: rgba(94,161,255,.5); }
+  .abtn:active { transform: scale(.95); }
+
+  .more { text-align: center; margin: 28px 0 44px; }
+  .more button { background: var(--card); color: var(--accent); border: 1px solid var(--border);
+    border-radius: 12px; padding: 11px 30px; font-size: 14px; font-family: var(--font);
+    cursor: pointer; transition: border-color .18s, background .18s; }
+  .more button:hover { border-color: var(--border-hi); background: var(--card-hi); }
+
+  .empty { color: var(--faint); text-align: center; padding: 70px 0; display: flex;
+    flex-direction: column; align-items: center; gap: 12px; font-size: 14px; }
+  .empty .ic { width: 34px; height: 34px; stroke-width: 1.5; color: var(--ghost); }
+
+  footer { color: var(--faint); font-size: 11px; text-align: center; padding: 22px; }
+
+  #toast { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(8px);
+    background: var(--card-hi); border: 1px solid var(--border-hi); border-radius: 11px;
+    padding: 11px 20px; font-size: 13px; display: none; z-index: 99; opacity: 0;
+    box-shadow: 0 12px 32px var(--shadow); transition: opacity .2s, transform .2s; }
+  #toast.show { display: block; opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .theme { display: inline-flex; gap: 2px; padding: 3px; background: var(--card);
+    border: 1px solid var(--border); border-radius: 10px; }
+  .theme button { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 28px;
+    border: 0; border-radius: 7px; background: transparent; color: var(--faint); cursor: pointer;
+    transition: color .18s, background .18s; }
+  .theme button:hover { color: var(--text); }
+  .theme button[aria-pressed="true"] { background: var(--card-hi); color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--border-hi); }
+  .theme .ic { width: 15px; height: 15px; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.29 1.51 4.04 3 5.5l7 7Z"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M22 7l-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.5l7.1-.6z"/></symbol>
+  <symbol id="i-magnet" viewBox="0 0 24 24"><path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15"/><path d="m5 8 4 4"/><path d="m12 15 4 4"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6"/><path d="M9 16h6"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><path d="m10 8 6 4-6 4Z"/><rect x="2" y="4" width="20" height="16" rx="3"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></symbol>
+  <symbol id="i-pct" viewBox="0 0 24 24"><path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></symbol>
+</svg>
+<header>
+  <div class="hrow">
+    <div class="brand">
+      <div class="mark"><svg class="ic"><use href="#i-flame"/></svg></div>
+      <h1>Ediie 儿科医生<small id="updated"></small></h1>
+    </div>
+    <div class="search"><svg class="ic"><use href="#i-search"/></svg>
+      <input id="fSearch" placeholder="搜文案 / hashtag / 账号"></div>
+    <select id="fTracker"><option value="">全部 Tracker</option></select>
+    <select id="fComp"><option value="">全部 Competitor</option></select>
+    <select id="fSort">
+      <option value="x">按 爆款倍数 (vs 自家平均)</option>
+      <option value="score">按 Viral Score</option>
+      <option value="er">按 Engagement Rate</option>
+      <option value="comments">按 Comments</option>
+      <option value="likes">按 Likes</option>
+      <option value="date">按 最新日期</option>
+    </select>
+    <button class="btn" id="fVideo"><svg class="ic"><use href="#i-video"/></svg>只看视频</button>
+
+    <a class="btn" href="team.html" target="_top" title="工作台"><svg class="ic"><use href="#i-users"/></svg>工作台</a>
+  </div>
+  <div class="trow"><div class="tabs" id="tabs"></div>
+    <div class="theme" role="group" aria-label="主题">
+      <button type="button" data-t="light" title="浅色" aria-label="浅色"><svg class="ic"><use href="#i-sun"/></svg></button>
+      <button type="button" data-t="dark" title="深色" aria-label="深色"><svg class="ic"><use href="#i-moon"/></svg></button>
+      <button type="button" data-t="system" title="跟随系统" aria-label="跟随系统"><svg class="ic"><use href="#i-monitor"/></svg></button>
+    </div>
+  </div>
+  <div class="chips" id="presets"></div>
+  <div class="chips" id="trends"></div>
+</header>
+<main>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" style="display:none"><svg class="ic"><use href="#i-search"/></svg>没有符合条件的帖子</div>
+  <div class="more" id="moreWrap" style="display:none"><button id="moreBtn">载入更多</button></div>
+</main>
+<footer>数据来源 Supabase · 每周自动更新 · 状态更改即时同步全团队 · 视频由 Instagram 官方 embed 播放</footer>
+<div id="toast"></div>
+<script id="data" type="application/json">[{"id": "De1hVxSmdnn", "tracker": "Ediie 儿科医生 竞对", "competitor": "drsingying_paedsdentist", "caption": "“Doctor, which toothpaste should I buy for my child?” 🦷\n\nI get this question at almost every check-up. So I went down the toothpaste aisle (and way too many product listings 😅) and read the labels of 66 kids’ toothpastes sold in Malaysia. Swipe to find yours \n\nLook at the ppm FIRST 👀\nThat’s the fluoride level, and fluoride has the strongest evidence for protecting teeth from cavities. Guidelines suggest 1000 ppm from the first tooth: a rice-grain smear under 3, a pea size from 3.\n\nWhat surprised me:\n🦖Many kids’ toothpastes here are only 500–600 ppm. Below 1000 ppm, the evidence for cavity protection is limited (your dentist may still suggest it for some children)\n🦖Fluoride-free doesn’t automatically mean “cleaner”. Some fluoride-free kids’ pastes still list SLS and parabens\n🦖A few say “with fluoride” but don’t tell you how much \n\nWhat about the extras?\n✅ SLS-free can help kids who get frequent mouth ulcers\n✅ Parabens are approved preservatives in tiny amounts, and easy to avoid if you ", "transcript": "", "brk": "Hook类型: 痛点直击+专业背书\n结构: 提问引入痛点 → 给出调研数据 → 揭露行业盲点 → 给出挑选标准与总结\n为什么火: 解决新手爸妈给孩子买牙膏的选择困难，用66款本地测评建立极高信任度\n改编角度: 结合Team1的潮流男装痛点，盘点本地男生最易踩雷的6大平价穿搭误区与替代方案", "my": "今天这套怎样？\n很多人以为穿得好看，一定要买很贵的Designer品牌。\n其实真不用。\n重点其实不在花多少钱，而在怎么选和怎么搭。\n今天分享3个普通男生也能直接上手的穿搭方法。\n第一，版型一定要对。\n上半身可以选一件Oversized Jacket，下半身搭一条Straight Cut Pants。\n上半身稍微宽松一点，整体比例会很好看。\n第二，颜色不要太杂。\n全身尽量保持在两三个颜色以内，比如All Black，简单但很有感觉。\n第三，善用配饰。\n加一顶帽子或者一个简单的Bag，细节拉满。\n这套其实很简单，重点是版型和配饰。\n以前我买衣服只看牌子，结果衣柜一堆衣服还是不知道穿什么。\n现在学会看版型和Layering，随便搭都很顺眼。\n这套可以吗？\nSave 起来，下次直接照着穿。", "tags": "", "bait": false, "type": "Carousel", "likes": 2120, "comments": 205, "er": 8.61, "followers": 27000, "date": "2026-10-23", "url": "https://www.instagram.com/p/De1hVxSmdnn/", "video": false, "ratio": 0, "score": 10.13, "status": "未处理", "x": 2.8}, {"id": "DejJmoOkZ4S", "tracker": "Ediie 儿科医生 竞对", "competitor": "drsingying_paedsdentist", "caption": "“Dr, can’t you just fill it?” 🦷\n\nI hear this almost every week, and I get it. A filling sounds smaller and simpler.\n\nBut she’s 5, and that back baby molar has to last until she’s 10–12. So I’m not asking “what’s quickest today?” I’m asking “what will still be there in 7 years?” \n\nSwipe to see why fillings struggle in baby teeth, what the latest research says, and when I’d still happily choose a filling 🦖🦖🦖\n\nAs a mum, the part I care about most: fewer redos, fewer repeat visits, fewer tears \n\nParents, what’s your biggest worry about crowns? \n\nTo my fellow young dentists: \ncase selection > material. Always.\n\nReferences\nNarbutaite et al. J Dent 2024\nTedesco et al. Evid Based Dent 2024\nInnes et al. Cochrane Database Syst Rev 2015\nBrenner et al. Healthcare 2025\nPires CW et al. 2018\n\n#paediatricdentist #kidsdentist #babyteeth #stainlesssteelcrown", "transcript": "", "brk": "Hook类型: 痛点直击（医生与家长的认知冲突）\n结构: 亮出常见质疑 → 解释长远考量 → 引导左滑科普 → 情感与专业总结\n为什么火: 用“多撑7年”击碎家长图省事的心理，兼顾专业背书与妈妈视角\n改编角度: 结合男生穿搭，用“为什么我不建议男生盲目买最便宜的爆款，而是要看1年后还能不能穿”切入", "my": "今天这套怎样？\n\n很多朋友私信问我，OOTD 随便套一件不就好了，干嘛搞这么麻烦。\n\n我一开始也觉得，随便穿穿舒服就行，不用花太多心思。\n\n但其实不是，出门前花三分钟注意一下细节，整个人看起来才不会太随性。\n\n第一个方法，上半身叠穿。\n\n你可以试试拿一件 Oversized Blazer 叠一件简单的 T-shirt。\n\n外面宽松里面利落，层次感一下就出来了。\n\n这样搭不光好看，还能修饰比例，走起路来很有感觉。\n\n第二个方法，裤子选直筒版型。\n\n买 Straight Cut Pants 的时候，长度一定要刚好盖到鞋面。\n\n这样裤管不会堆在脚踝，整个人看起来利落很多。\n\n版型选对了，普通的单品也能穿出高级感。\n\n第三个方法，配件不要多。\n\n全身出现一个重点就够了，比如戴一顶帽子或者一个简单的包。\n\nLess is more，身上东西太多反而显得杂乱。\n\n以前我也是乱搭一通，出门经常觉得哪里怪怪的。\n\n后来慢慢抓到这些穿搭逻辑，每天出门不仅快，状态也对头。\n\n这套可以吗？\n\n想看哪位明星的同款？\n\n私信告诉我，下期安排。", "tags": "paediatricdentist, kidsdentist, babyteeth, stainlesssteelcrown", "bait": false, "type": "Carousel", "likes": 1889, "comments": 20, "er": 7.07, "followers": 27000, "date": "2026-10-16", "url": "https://www.instagram.com/p/DejJmoOkZ4S/", "video": false, "ratio": 0, "score": 7.22, "status": "未处理", "x": 2.0}, {"id": "DerCjROh2i0", "tracker": "Ediie 儿科医生 竞对", "competitor": "drwongyeeming", "caption": "🥚 Your child had an egg allergy. Can they really try egg again at just 1 year old?\n\nYes, it's possible! And you might be surprised that some children can tolerate baked egg even when they react to other forms of egg.\n\nOne thing I often remind parents: An egg allergy doesn't necessarily mean avoiding eggs for years.\n\nWith proper assessment, some children may be ready for a supervised baked egg challenge, followed by an egg ladder when appropriate.\n\nThe goal? To safely expand their diet rather than avoiding egg longer than necessary.\n\nEvery child is different, but age alone shouldn't stop us from exploring the possibilities!\n\n#EggAllergy #FoodAllergy #DrWongYeeMing", "transcript": "ingin memperkenalkan egg kembali ke anak anda dengan alerjik? Baiklah, anda boleh. Tetapi, ada keliatan. Sebelum kita lakukan itu, saya mahu mencari tiga perkara pertama. Pertama, apa yang berlaku pada reaksi alerjik yang tersebut? Berapa cepat berlaku dan berapa serius? Pertama, kita boleh memuatkan test penjara penjara alerjik termasuk Overmucoy untuk melihat apakah alerjiknya berjalan-jalan dan apakah anak anda akan bersedia untuk BAKA. Dan ketiga, jika dapat membuat percuma alerjik yang besar. Jika anak anda berlaku, kita boleh teruskan kelebihan dan egg keliatan kemudian memperkenalkan kek kek keliatan lain. Dan ini akan membantu anak-anak yang berlaku berlaku kek keliatan. Jadi, jika anak anda mempunyai alerjik, jangan berjaya dan berteruskan apakah ia boleh bermula. Bersedia untuk mereka mengesat dan menemukan alerjik yang dah siap.", "brk": "Hook类型: 痛点直击+认知颠覆\n结构: 抛出常见误区 → 指出转机条件 → 给出专业建议 → 呼吁正确行动\n为什么火: 击中新手父母对孩子食物过敏的焦虑，打破“永远不能吃”的传统认知。\n改编角度: 结合时尚穿搭，如“宝宝过敏不能吃”改为“普通男生以为驾驭不了的潮流单品，其实只需注意这3点就能高级出街”。", "my": "谁说男生穿搭一定要复杂？\n你是不是觉得，衣服一定要买贵的，或者全换掉才好看。\n其实真不用这样，问题在于你没找到适合自己的版型。\n今天分享 3 个简单的方法，帮你搭出清爽的 Clean Fit 风格。\n第一个，善用 Oversized 的外套。上半身宽松一点，整体比例会更好看。\n第二个，选 Straight Cut 的裤子。这样走路的时候更有线条感。\n第三个，保持全身颜色不超过三个。简单，但细节不能少。\n以前我也很纠结要怎么穿，每天站在衣柜前都不知道要拿哪件。\n后来用了这些搭配方法，不仅省时间，还找到了自己的 Style。\n今天这套你觉得怎样？想看哪位明星的同款？\nSave 起来，下次直接照着穿。", "tags": "EggAllergy, FoodAllergy, DrWongYeeMing", "bait": false, "type": "Video", "likes": 935, "comments": 2, "er": 4.61, "followers": 20309, "date": "2026-10-19", "url": "https://www.instagram.com/p/DerCjROh2i0/", "video": true, "ratio": 0, "score": 4.63, "status": "未处理", "x": 1.5}, {"id": "DewX2GFmT00", "tracker": "Ediie 儿科医生 竞对", "competitor": "drsingying_paedsdentist", "caption": "Doctor, is it because I’m not brushing my child’s teeth properly?” \n\nMummy, Daddy, it’s NOT your brushing \n\nThose black dots along the gumline are usually chromogenic black stain. Harmless mouth bacteria make a dark colour that sticks ON the tooth. It’s not decay, and kids who brush really well get it too.\n\nThe good news? \nKids with black stain tend to have FEWER cavities. But it’s not a free pass, they can still get them!\n\nWe can polish it off at the clinic 🦖\nIt often comes back, and a probiotic toothpaste (with fluoride!) may help slow it down. Just please don’t scrub harder at home \n\nIt’s the bacteria, not your parenting \n\nBorrell-Garcia 2025 · Qiao 2024 · Zheng 2023 · Feng 2024 · Bardellini 2020\n\n#paediatricdentist #kidsdentist #blackstain #babyteeth #childrenblackstain", "transcript": "", "brk": "Hook类型: 痛点直击（家长自责心理）\n结构: 抛出常见自责疑问 → 澄清真相非育儿过失 → 解释原理与科普 → 给出专业应对建议\n为什么火: 精准击中父母对孩子牙齿黑斑的焦虑与负罪感，用科学事实卸下心理包袱。\n改编角度: 针对男装穿搭，可改为“男友穿搭不好看不是你的错，是没选对这3个明星同款叠穿法则”，用科学化搭配卸下普通男生对时尚的焦虑。", "my": "谁说男生穿搭一定要复杂？\n\n很多人觉得，想要穿得有质感，一定要买一堆很贵的单品，或者天天花几个小时研究最新流行趋势。\n\n其实真的不是，重点根本不在你花多少钱买衣服。\n\n今天分享三个普通男生也能轻松驾驭的穿搭方法，不用花大钱，也能穿出干净的 Clean Fit。\n\n第一个方法，善用 Oversized 剪裁。\n上半身选择稍微宽松一点的 Jacket 或 Blazer，不仅能修饰身形，还能让整体比例看起来更好。\n平常一件简单的单品，只要版型对了，出来的感觉就很不一样。\n\n第二个方法，坚持 Less is more 的原则。\n全身颜色不要超过三种，黑白灰或者大地色系互相搭配，怎么穿都不会出错。\n简单，但细节不能少，这样整体才有高级感。\n\n第三个方法，注意裤长和鞋子的搭配。\n尝试用 Straight Cut Pants 搭一双日常穿的球鞋，把裤脚稍微整理干净。\n这样不仅舒服，走在路上也很有自己的 Style。\n\n之前我拍过一条 TikTok OOTD 视频，达到了 1.2M Views。\n很多人以为有什么特别的技巧，其实就是用了这几个最基础的搭配公式。\n\n以前我出门也是随便抓一件衣服就走，常常觉得找不到适合自己的 Style。\n后来开始注意版型和单品之间的比例，整个人的感觉就完全变了。\n\n想看哪位明星的同款？\n把这套 Save 起来，下次直接照着穿。", "tags": "paediatricdentist, kidsdentist, blackstain, babyteeth, childrenblackstain", "bait": false, "type": "Carousel", "likes": 954, "comments": 9, "er": 3.57, "followers": 27000, "date": "2026-10-21", "url": "https://www.instagram.com/p/DewX2GFmT00/", "video": false, "ratio": 0, "score": 3.63, "status": "未处理", "x": 1.0}, {"id": "DfErloBhklV", "tracker": "Ediie 儿科医生 竞对", "competitor": "drwongyeeming", "caption": "🥚 Is egg yolk really safer than egg white for babies?\n\nNot necessarily! 👀\n\nWhile most immediate egg allergies involve egg white, studies from Japan have also reported egg yolk-triggered FPIES, causing repetitive vomiting 1–4 hours after eating.\n\n✅ No need to deliberately separate egg yolk and white. \n✅ Introduce small portions of well-cooked egg. \n✅ If tolerated, continue offering it 2–3 times weekly.\n\n💡 Egg yolk first doesn’t guarantee a safer introduction!\n\n🌐 For more paediatric allergy resources, visit drwongyeeming.com\n\n#EggAllergy #FPIES #BabyWeaning #FoodAllergy #drwongyeeming", "transcript": "8 yolk pertama kerana ia lebih aman daripada 8 white? Baiklah, tidak terlalu. Pada ibu bapa bercaya 8 white membuatkan alerjaya semasa 8 yolk lebih aman dan mereka berbual. Mereka membuatkan alerjaya yang lebih cepat oleh protins fang dalam 8 white. Tapi, anda tahu bahawa ada satu form alerjaya makanan yang dipanggil pahlawan? Sebelum pahlawan atau menangis, bayi dapat membangunkan perlukan yang berlaku 1-4 jam selepas makan. Dan, menarik, pelajaran dari Jepang telah berreportasi bahawa pahlawan yang berlaku daripada 8 yolk sendiri lebih jauh daripada 8 white. Jadi, 8 yolk tidak perlu alerjaya yang lebih aman. Dan, saya beritahu, tidak perlu berhubungan 8 yolk dan 8 white apabila memperkenalkan alerjaya. Mulai dengan kecil setiap pasangan yang benar-benar untuk alerjaya yang baik dan jika mempunyai terus berlaku 2-3 kali semasa setiap minggu. Ingat, 8 yolk pertama tidak menarik kejadian yang lebih aman.", "brk": "Hook类型: 破除迷思/常识反转\n结构: 提出错误共识 → 指出潜在风险 → 给出实操建议\n为什么火: 击中新手父母对辅食添加的焦虑，用冷知识打破传统认知。\n改编角度: 融入男生穿搭场景，打破“基础款不好看/大牌才能穿出质感”的穿搭迷思。", "my": "谁说男生秋冬穿搭一定要很复杂？\n\n大家以为买新衣服一定要花大钱，还要全部换掉衣橱。\n\n其实不是，真正懂穿搭的人，往往靠的是版型和单品搭配。\n\n今天分享 3 个男生日常穿搭的小技巧。\n\n第一个，选一件 Oversized Blazer。\n\n上半身宽一点，整体比例会更好看。\n\n这件单品搭 Wide Leg Pants 蛮不错的。\n\n第二个，注意颜色搭配。\n\n今天走 All Black Style，简单但很有感觉。\n\n黑色西装外套搭出高级感，而且很百搭。\n\n第三个，细节不能少。\n\n重点在肩线和长度，版型比想象中好。\n\n简单但很有感觉，这套穿出门其实很加分。\n\n以前我也常常不知道怎么搭，出门总是随便穿一件。\n\n后来开始注意单品细节和搭配比例，整体感觉就完全不一样了。\n\n想看哪位明星的同款？\n\n私信我发个链接，把好看的穿搭分享给你。\n\n这套你们给几分？", "tags": "EggAllergy, FPIES, BabyWeaning, FoodAllergy, drwongyeeming", "bait": false, "type": "Video", "likes": 720, "comments": 5, "er": 3.57, "followers": 20309, "date": "2026-10-29", "url": "https://www.instagram.com/p/DfErloBhklV/", "video": true, "ratio": 0, "score": 3.62, "status": "未处理", "x": 1.2}, {"id": "DfZsoggGfY0", "tracker": "Ediie 儿科医生 竞对", "competitor": "drsingying_paedsdentist", "caption": "“Dr, should I switch to hydroxyapatite toothpaste?” \n\nAfter my toothpaste post, so many of you asked about HA. So I went back to the research, including the studies where HA didn’t do so well. Swipe 👉\n\n✅ Where HA looks good\n\nIn young kids, HA did about as well as a 500 ppm fluoride paste over a year\nIn teens and adults, HA kept up with 1400–1450 ppm fluoride\nHA + fluoride in one tube: about 1 in 3 fewer deep cavities in baby teeth vs fluoride alone\n\n⚠️ Where HA falls short\n\nAgainst acid attacks, HA alone protected no better than a plain paste. Fluoride protected better\nOnce decay reaches the dentine, adding HA made no clear difference\nOnly 3 trials compare HA-only with fluoride, mostly run with the companies that make them. Fluoride has 96 trials and about 65,000 people behind it\n\nSo my take as a paediatric dentist (and a mum):\n🦖Fluoride first for most kids\n🦖Want HA? Choose a tube with fluoride + HA\n🦖Going fluoride-free? HA is better than a paste with neither, but tell your dentist so ", "transcript": "", "brk": "Hook类型: 专家辟谣/热点答疑/痛点直击\n结构: 粉丝提问引发兴趣 → 拆解羟基磷灰石优缺点 → 给出权威专业建议\n为什么火: 踩中家长对儿童牙膏成分的焦虑，用客观科学对比建立专业信任\n改编角度: 结合男生穿搭痛点，如“买网红单品还是经典款？拆解跟风买错的3个智商税”", "my": "谁说男生穿搭一定要搞得很复杂？\n\n很多人以为，想要穿出高级感，就得买一堆贵得要命的大牌，或者每天花两小时研究配色。\n\n其实根本不是这样。问题在于，你把力气用错地方了。\n\n今天分享 3 个很简单的方法，普通男生也能穿出自己的 Style。\n\n第一个方法，版型比品牌更重要。\n很多人买衣服只看牌子，却忽略了肩线和长度。\n挑选稍微宽松一点的 Oversized Jacket，配上一条 Straight Cut Pants。\n上半身稍微宽一点，整体比例自然就出来了，完全不需要花大钱。\n\n第二个方法，颜色控制在三种以内。\n总觉得身上颜色越多越时髦，结果出门像调色盘。\n试试全身用 All Black 搭配，简单但很有感觉。\n黑白灰或者同色系叠穿，不仅不容易出错，而且看起来特别干净。\n\n第三个方法，把重点放在配饰上。\n穿搭很简单的时候，往往差一点细节。\n加一顶帽子或者一个简单的包包，整个 Fit 的质感马上就提上去了。\n不用买太多单品，几件百搭的衣物就能搞定一周的 OOTD。\n\n以前我买衣服也是乱买一通，衣柜塞满却不知道穿什么。\n找到适合自己的版型和搭配逻辑之后，每天出门不仅快，还很有自信。\n\n今天这套你觉得怎么样？\n点个关注，下一套想看什么 Style？", "tags": "", "bait": false, "type": "Carousel", "likes": 891, "comments": 8, "er": 3.33, "followers": 27000, "date": "2026-11-06", "url": "https://www.instagram.com/p/DfZsoggGfY0/", "video": false, "ratio": 0, "score": 3.39, "status": "未处理", "x": 0.9}, {"id": "Dfwf5I8BVZs", "tracker": "Ediie 儿科医生 竞对", "competitor": "drwongyeeming", "caption": "🔴 Red cheek after eating? It might NOT be a food allergy!\n\nIf your child's cheek turns red whenever they eat, especially on the same side of the face, it could be Frey syndrome!\n\nThis happens when nerves regenerate abnormally, sometimes following birth trauma such as forceps delivery.\n\nThe good news? It's generally harmless and usually doesn't require food avoidance or treatment!\n\n💡 Not every reaction after eating is a food allergy!\n\n🌐 https://drwongyeeming.com\n\n#DrWongYeeMing #FreySyndrome #FoodAllergy #PaediatricAllergy #ChildHealth", "transcript": "Bagaimana jika anak-anak berbual setiap kali mereka makan? Adakah itu alerjaya makanan? Apa jika saya beritahu anda bahawa masalah tidak selalu makanan tapi nerf? Seorang wanita 4 tahun di Jepang memperkenalkan kerajaan yang terhadap kerajaan yang betul apabila dia makan. Kekak, kawai, kawai, kompletnya, makanan yang berbeda. Tetapi selama sebuah kerajaan selalu berjaya pada kerajaan yang sama. Dan ini adalah tujuan. Dia terdapat memperkenalkan pakaian yang berlaku. Dan semasa berlaku, nerf yang berlaku akan menjadi tergantung, mengenai kemahiran nerf yang biasa. Jadi apabila dia makan, nerf akan membuat kemahiran nerf lebih baik. Dan keadaan ini adalah kawai kerajaan. Dia takut dan anak-anak selalu tak perlukan kemahiran atau kemahiran makanan. Jadi ingat, masalah alerjaya yang berlaku setelah makan adalah alerjaya makanan. Kadang-kadang, keadaan tidak apa yang anak-anak makan, tetapi di mana keadaan yang berlaku.", "brk": "Hook类型: 痛点直击/反常识\n结构: 抛出常见现象(吃饭脸红) → 否定常规认知(非食物过敏) → 给出冷门真相(Frey综合征/神经问题) → 释疑并给出结论\n为什么火: 用家长高度关注的儿童过敏痛点切入，打破认知盲区，专业且具有科普价值。\n改编角度: 结合男装穿搭，用“你以为的是XXX其实是YYY”反常识结构，帮粉丝避开常见的穿搭误区。", "my": "谁说男生出门穿搭一定要复杂？\n\n很多人以为要变帅，必须砸钱买一堆昂贵的衣服。\n\n其实问题不在单品本身，重点在于你有没有把比例搭好。\n\n第一招，试试 Oversized 剪裁加上 Straight Cut 版型。\n\n上半身穿稍微宽松一点的款式，整体比例才会显得比较自然。\n\n这样搭不仅修饰肩膀线条，还能让整个 Fit 更有层次感。\n\n第二招，把全身的颜色控制在两三个以内。\n\n全身黑或者黑白灰其实蛮不容易出错的。\n\n简单但细节到位，才是男生日常穿搭比较舒服的状态。\n\n第三招，利用配件来点缀一下整体造型。\n\n加一顶帽子或者一个简单的包包，整个感觉就不一样了。\n\n不用花太多心思去想，直接套上去就可以出门了。\n\n以前出门总是不懂怎么搭配，随便抓一件衣服就走。\n\n现在知道版型和叠穿的重要之后，每天出门都有自己的 Style。\n\n喜欢这套穿搭的话，点个关注，下期带你看更多日常 OOTD 灵感。", "tags": "DrWongYeeMing, FreySyndrome, FoodAllergy, PaediatricAllergy, ChildHealth", "bait": false, "type": "Video", "likes": 633, "comments": 0, "er": 3.12, "followers": 20309, "date": "2026-11-15", "url": "https://www.instagram.com/p/Dfwf5I8BVZs/", "video": true, "ratio": 0, "score": 3.12, "status": "未处理", "x": 1.0}, {"id": "Dge3wSzPaGW", "tracker": "Ediie 儿科医生 竞对", "competitor": "dr.nisa.khalil", "caption": "For the longest time, I thought I would just stay where I was. Continue doing what I knew best, with the people and routines I had grown familiar with.\n\nBut sometimes, life takes us somewhere we never really planned.\n\nBila fikir balik, banyak benda yang saya belajar sepanjang perjalanan ini. Not just about being a doctor, but also about people, resilience, kindness and knowing when it's time to challenge yourself.\n\nI guess that's what growth is all about. Kadang-kadang kita kena berani keluar daripada tempat yang kita dah selesa, walaupun kita sendiri tak tahu apa yang menanti di hadapan.\n\nOf course, leaving comes with mixed feelings. Sedih untuk tinggalkan orang-orang yang dah menjadi sebahagian daripada kehidupan kita, but at the same time, I'm looking forward to what comes next.\n\nTo everyone who has been part of this journey, thank you for making this chapter meaningful. I may be moving to a different place, but the memories and lessons will always stay with me.\n\nHere's to a new cha", "transcript": "Boleh boleh, come. Saya tengah kemas ni. Tak pergi mana? Oh, saya tak dekat sini dah. Actually dah 3 tahun setengah saya dekat Pak Siti. Banyak benda yang kita dah lalui sama-sama. Kalau nak cerita semua, memang tak cukup masa. Bila saya mula kerja private, banyak benda yang berbeza. Dekat sini, you kena handle banyak benda sendiri. You kena follow patient daripada masuk what, sampeilah discharge. Ada masa rasa susah juga. But I learnt a lot. I think being in Pak Siti ni, I grew up more. I matured more. Not just as a doctor, tapi as a person juga. Tapi sebenarnya, kita tak gross orang-orang. Ada masa, I kerja sampai tengah malam, belum makan, belum balik rumah. Dan nurses akan tanya, doktor okay ke? Kadang-kadang, dia orang ajak makan dekat pantry. Benda-benda kecil macam ni lah yang make your day. Even masa I tengah down, dia orang ada. Masa I okay, masa I kuat, masa I tengah fragile pun, dia orang ada. I tak jadi doktor Nisa tanpa dia orang jugak lah. And of course, sepanjang bekerja di sini, banyak juga pengalaman dengan patients. One thing yang selalu buat saya terharu, bila parents cakap, thank you. Sebab buat saya rasa lebih tenang. I think being a doctor, your first job is to relieve some part of the suffering. And that's something yang saya akan terus bawa. Mestilah ada rasa sedih nak tinggalkan tempat ni. Tapi banyak pengalaman dan kenangan yang saya akan bawa bersama. Insya Allah, di Zembeni, saya akan berada di KPJ Damansara Specialist Hospital.", "brk": "Hook类型: 身份共鸣与情感故事\n结构: 离职告别情绪铺垫 → 回顾3.5年成长与高光时刻 → 感谢团队与病人 → 官宣前往新医院\n为什么火: 真诚走心的职场告别与成长反思，引发同行及粉丝强烈的情感共鸣与祝福。\n改编角度: 记录独立创作者3年心路历程，感谢粉丝与合作品牌陪伴，自然官宣接下来的长期商业合作与大目标。", "my": "做穿搭做了 3 年，真的有很多话想说。\n\n很多人以为，当穿搭博主就是每天穿好看的衣服拍照。\n\n其实不是这样的，一个人做内容真的没有那么轻松。\n\n从找灵感、搭配、拍摄到剪辑，全部都要自己一个人搞定。\n\n有时候忙着赶品牌合作的进度，连拍自己想穿的 OOTD 的时间都没有。\n\n甚至拍完还要花很多时间跟品牌对 Brief、改 Draft。\n\n一个人扛下所有的工作，有时候真的会觉得很累、很 sien。\n\n但每次看到后台有粉丝留言说喜欢今天的 Fit，或者品牌发来 Positive Feedback。\n\n那些小小的支持，真的会让人觉得这一切都很值得。\n\n其实这 3 年下来，累归累，但我学到了很多东西。\n\n不仅是对潮流和搭配有了更多想法，也学会了怎么一个人把事情做好。\n\n回想刚开始拍第一条视频的时候，连镜头都不知道怎么看。\n\n到现在累积了 280K+ Followers，也合作过 40+ 个品牌。\n\n虽然一路上有很多卡点，但我觉得勇敢做出改变真的很重要。\n\n如果你也喜欢穿搭，想找到自己的 Style。\n\n现在就可以直接通过 Instagram DM 找我聊聊。\n\n想看哪位明星的同款？", "tags": "", "bait": false, "type": "Video", "likes": 521, "comments": 37, "er": 2.11, "followers": 26413, "date": "2026-12-03", "url": "https://www.instagram.com/p/Dge3wSzPaGW/", "video": true, "ratio": 0, "score": 2.39, "status": "未处理", "x": 4.3}, {"id": "DgFFjxmRjW_", "tracker": "Ediie 儿科医生 竞对", "competitor": "drsingying_paedsdentist", "caption": "Just another day of getting outsmarted by tiny patients\n\nThey negotiate like lawyers, find 47 reasons why they need the toilet right now, and somehow always know the exact moment we pick up the mirror. No two days in paeds dentistry are ever the same! Through the tears, the giggles, the “one more sticker please” and the surprise plot twists, we’re right there with them, staying patient, playful and ready for whatever comes next. At the end of the day, watching a nervous little one walk out proud and brave makes every moment worth it \n\n#paediatricdentist #kidsdentist #dentistlife #paedsdentistry #happyteeth", "transcript": "", "brk": "Hook类型: 身份共鸣与职场反差\n结构: 吐槽日常困难 → 展现真实应对 → 升华情感收获\n为什么火: 精准捕捉小儿科医生的职场痛点，引发同行共鸣与大众好奇\n改编角度: 借用这种“搞定难搞对象”的日常反差，吐槽男生穿搭帮女朋友或普通直男避坑的真实经历", "my": "谁说男生穿搭一定要复杂？\n\n很多人觉得，要搭出高级感一定要买一堆很贵的新衣服，每天花几个小时在镜子前面配来配去，衣柜里还要塞满各种潮流单品。\n\n其实真不是这样。\n\n第一，从 Oversized Jacket 开始。上半身选宽一点的版型，视觉上马上就有那种 Effortless 的感觉，随便一套就能出门，不用花心思去想怎么搭。\n\n第二，裤子直接选 Straight Cut Pants。这种直筒版型对普通身材真的很友好，修饰腿型的效果很明显，而且不管搭什么鞋子都不会出错。\n\n第三，配饰简单点就好。不需要戴太多浮夸的东西，加一顶帽子或者一个简单的包包，整体的 Clean Look 就出来了，简单但很有感觉。\n\n以前每天出门都要换好几套衣服，总是纠结这件搭那件会不会很奇怪，有时候花了一个小时出门还是觉得哪里不对劲。\n\n现在只要挑几件版型好的基本款，抓对比例，出门其实很快，而且拍 OOTD 也很容易出片。\n\n你们比较喜欢 Look 1 还是 Look 2？在下面留言告诉我，或者 Save 起来下次直接照着穿。", "tags": "paediatricdentist, kidsdentist, dentistlife, paedsdentistry, happyteeth", "bait": false, "type": "Video", "likes": 426, "comments": 32, "er": 1.7, "followers": 27000, "date": "2026-11-23", "url": "https://www.instagram.com/p/DgFFjxmRjW_/", "video": true, "ratio": 0, "score": 1.93, "status": "未处理", "x": 0.5}, {"id": "DfYWRENBve0", "tracker": "Ediie 儿科医生 竞对", "competitor": "drwongyeeming", "caption": "💊 Do antihistamines really help with a runny nose during a viral infection?\n\nThe answer isn't a simple YES or NO.\n\nAntihistamines may provide some symptom relief, but their effectiveness varies depending on the underlying mechanism and stage of infection.\n\nAnd when symptoms improve after a few days, is it the medication working or simply natural recovery? 🤔\n\nThe key is clinical nuance. Antihistamines aren't necessarily useless, but neither are they always necessary.\n\nSometimes it's the medicine. Sometimes it's simply time.\n\n#Antihistamines #RunnyNose #CommonCold #Paediatrics #DrWongYeeMing", "transcript": "Adakah anda pernah nampak bahawa jika anda ambil antistimid pada hari satu yang tidak berlaku? Tak ada apa-apa yang berlaku? Tetapi beberapa hari nanti, jika anda ambil lagi, bagaimanapun, rani anda akan terlihat lebih baik. Kenapa? Well, kerana sebab awal dalam infeksi, suatu simpati anda terbentuk oleh virus dan respons imin anda, dan bukan istimidnya. Tetapi, semasa infeksi berlaku, infeksi berubah dan pada beberapa orang, istimidnya akan mulai menggantikan lebih banyak ke sebuah simpati nasil. Tetapi lagi, ada lagi explikasi yang mungkin, kerana pada hari 4 atau 5, anda mungkin akan mendapat lebih baik dengan masa. Antistimid tidak menggantikan flu atau membuatnya pergi lebih cepat. Mereka mungkin simpanan dengan beberapa simpati apabila istimidnya dipindah. Dan kadang-kadang, ia adalah masa untuk melakukan kebiasaan. Seperti yang berkata, masa berkulit.", "brk": "Hook类型: 痛点直击/认知颠覆\n结构: 抛出常见疑问 → 解释药物原理与阶段差异 → 给出理性结论\n为什么火: 用专业医生视角打破“感冒吃药马上好”的常规认知，引发思考与共鸣\n改编角度: 结合男生穿搭场景，拆解“为什么盲目跟风买明星同款却不好看，关键在于身形和搭配阶段”", "my": "谁说男生穿搭一定要复杂，有些单品其实穿几次就会了。\n\n很多人觉得，要搭出高级感一定要买很贵的牌子，或者把衣柜全部换掉。\n\n其实不是，真正的问题是没有找到适合自己的版型和搭配逻辑。\n\n今天分享三个普通男生也能驾驭的穿搭方法。\n\n第一点，善用 Oversized 剪裁的单品。\n\n不用买太多衣服，一件版型好的 Oversized Jacket 就能撑起整个造型。\n\n上半身稍微宽一点，整体比例自然就出来了。\n\n这样搭不但显瘦，还很有 Effortless 的感觉。\n\n第二点，注意整体的颜色呼应。\n\n全身颜色不要超过三种，尽量保持 Clean Look。\n\n比如黑白灰或者 All Black，简单但细节不能少。\n\n这样走在街上，视觉上就很舒服。\n\n第三点，善用配饰来增加层次感。\n\n有时候衣服很简单，加一顶帽子或者一个简单的 Bag 就会很不一样。\n\n重点不在于多，而在于刚刚好。\n\n以前每次出门都要想很久，衣服买了一大堆还是不知道怎样搭。\n\n学会这几个搭配逻辑之后，现在每天出门只要花几分钟就很顺。\n\n这套你们觉得怎样？\n\n想看哪位明星的同款？\n\nSave 起来，下次直接照着穿。", "tags": "Antihistamines, RunnyNose, CommonCold, Paediatrics, DrWongYeeMing", "bait": false, "type": "Video", "likes": 356, "comments": 0, "er": 1.75, "followers": 20309, "date": "2026-11-06", "url": "https://www.instagram.com/p/DfYWRENBve0/", "video": true, "ratio": 0, "score": 1.75, "status": "未处理", "x": 0.6}, {"id": "DgYvIhOBYxo", "tracker": "Ediie 儿科医生 竞对", "competitor": "drwongyeeming", "caption": "🔴 Can you actually be allergic to the colour RED?\n\nDid you know that some red food colourings are derived from insects and can trigger anaphylaxis?\n\nCochineal (carmine/E120) is a rare but potentially serious allergen found in foods, cosmetics and medications.\n\nA fascinating case from Japan reminds us that natural does not always mean allergy-free!\n\n🌐 Learn more: https://drwongyeeming.com\n\nDisclaimer: For educational purposes only.\n\n#FoodAllergy #Cochineal #Anaphylaxis #AllergyAwareness #DrWongYeeMing", "transcript": "Boleh awak sebenarnya menjadi alerjik untuk kuali rata? Rata suit, rata minyak dan rata lipis. Tapi FYI, beberapa ini dapat rata rata dari seorang penjara. Ya, percina. Kuali rata rata biasa menggunakan makanan, kosmatik dan bahkan jenis. Sekarang, wanita di Jepang memutuskan pembentangan nama selepas makan kacau dengan pakaian rata dan herat yang menarik. Dia pernah mengalami alis suara suara selama menggunakan kawasan pakaian. Dan apa yang mereka ada di komentar? Ya, percina. Perniagaan penjara berlaku menjadi kecewa dengan kosmatiknya. Sekarang, apa yang rata rata ada dikoskinan. Tapi ingat, bahkan alis suara selama dapat menyebabkan reaksi alerjik serius. Siapa yang tahu sebuah alis suara yang kecil dapat menyebabkan banyak masalah?", "brk": "Hook类型: 反常识\n结构: 抛出冷知识疑问 → 揭秘天然色素来源与过敏风险 → 真实案例与警示\n为什么火: 利用“对红色过敏”的反常识打破认知，揭秘昆虫提取物引发过敏的冷门真相。\n改编角度: 盘点男装界常被忽视的“材质雷区”，如某些染色面料对敏感肌或出汗体质的隐藏危害。", "my": "谁说男生的穿搭，一定要买那些贵到离谱的奢牌？\n\n很多人以为，想要穿出高级感，必须要全身换成大牌，或者每次出门都花好几个小时去搭配。\n\n其实真的不用，关键不在于衣服多贵，而是你懂不懂版型和剪裁。\n\n今天分享三个普通男生也能轻松驾驭的穿搭技巧，每天出门不用想太久，简单但很有感觉。\n\n第一个技巧，oversized 的版型要选对。\n上半身选择一件版型好的外套，肩线刚好落在肩膀外面一点，袖子稍微盖住手背。\n这样穿不仅修饰身材，还能穿出一种轻松的街头感。\n不用花大钱买名牌，只要版型对，整个人看起来就很有精神。\n\n第二个技巧，全身颜色不要超过三种。\n很多人喜欢把各种流行色全穿在身上，结果看起来很杂乱。\n其实试着走 All Black 风格，或者用黑白灰做搭配，简单但细节不能少。\n全身黑的搭配不仅不容易出错，还能瞬间提升整体的质感。\n\n第三个技巧，善用裤型的线条感。\n放弃那些太紧的裤子，换成 Straight Cut 或者 Wide Leg Pants。\n直筒和宽裤可以拉长腿部线条，走路的时候更有随性的态度。\n不用刻意去学那些复杂的穿搭技巧，舒服又耐看才是重点。\n\n以前我也总是买一堆不适合自己的衣服，卡在不知道怎么搭配、穿起来不好看的盲点里。\n后来学会注意衣服的材质和版型，整套穿搭才开始有了自己的 Style。\n\n这套你们觉得怎样？\n想看哪位明星的同款？\nSave 起来，下次直接照着穿。", "tags": "FoodAllergy, Cochineal, Anaphylaxis, AllergyAwareness, DrWongYeeMing", "bait": false, "type": "Video", "likes": 341, "comments": 1, "er": 1.68, "followers": 20309, "date": "2026-12-01", "url": "https://www.instagram.com/p/DgYvIhOBYxo/", "video": true, "ratio": 0, "score": 1.69, "status": "未处理", "x": 0.5}, {"id": "DfxGn61vDig", "tracker": "Ediie 儿科医生 竞对", "competitor": "dr.nisa.khalil", "caption": "Okay confession. I’ve been telling parents for YEARS to jaga diri dulu, take a break, it’s okay to keluar without the kids. And me? Langsung tak buat. Lol. Doctor tak ikut nasihat sendiri, classic.\n\nSo last Friday friends dragged me (okay I didn’t need much dragging 😅) to Puteri Gunung Ledang The Musical. First time ever. Live. \n\nAnd can I just say?? From the moment we walked in I was already that makcik recording EVERYTHING. The booth, the lobby, the red carpet, the seat, the ceiling. Everything. My camera roll is now 80% PGL and I have zero regrets.\n\nThen the lights went down and for three hours, tak ada siapa panggil saya mama. Tak ada siapa panggil saya doktor. Just me, sitting there, goosebumps from start to end. When the curtain came up at the end I genuinely teared up a bit. Don’t judge 🥹\n\nI can’t show you what happened inside. You really have to watch it yourself. It’s sold out this season (I know, I know, I should’ve posted earlier) but please, catch it next season. Bawa pasan", "transcript": "For 3 hours, tak ada siapa panggil saya Mama. Saya selalu pesan ke parents. Jaga diri awak dulu. Habi, kawan-kawan, dan musikal puteri gunung ledang. Ya, saya makcik yang rekod semua benda itu. Okey, sempat posing dulu. Priorities. Lampu padam. Yang dalam tu, you have to watch it yourself. Dah sold out, but maybe try next season. Saya keluar dengan goosebumps. Parents, you're allowed to have a night like this. Preskripsi saya, satu musikal, 3 jam tanpa anak. Ulam bila perlu.", "brk": "Hook类型: 痛点直击/身份共鸣\n结构: 医生自嘲不听劝 → 抛下孩子去看音乐剧 → 享受3小时专属时光 → 给出育儿放松处方\n为什么火: 戳中全职父母渴望放风又心有愧疚的痛点，借高雅活动完成情感释放。\n改编角度: 结合男生穿搭，推出“拒绝当黄脸爸/妈，3小时重返潮流巅峰的约会穿搭”指南。", "my": "今天这套怎样？\n谁说男生穿搭一定要复杂？\n大家以为每天出门都要花很多时间搭配，还要买一堆很贵的新衣服。\n其实根本不用这样，重点是版型和配饰。\n今天分享 3 个很简单的方法，普通男生也能搭出干净的感觉。\n第一个，Oversized Jacket 加上 Straight Cut Pants。\n上半身宽松一点，整体比例会更好看，而且行动起来很自在。\n这套衣服穿起来不会有压力，平时出门或者见朋友都很适合。\n第二个，全身尽量控制在三种颜色以内。\n黑白灰或者大地色系互相搭配，视觉上看起来很舒服，不会觉得很乱。\n这种穿法花最少的时间，但效果最好，基本不会出错。\n第三个，用简单的配饰来提升细节。\n比如一块手表或者一顶帽子，不用太夸张，就能让整个造型很有层次感。\n这些小东西很容易买到，价格也不贵，但能让穿搭加分很多。\n我以前也是乱买一堆衣服，每天出门都在烦恼不知道穿什么。\n找到适合自己的版型和搭配逻辑之后，现在每天花几分钟就能出门。\n这套可以吗？\n想看哪位明星的同款？\nSave 起来，下次直接照着穿。", "tags": "", "bait": false, "type": "Video", "likes": 311, "comments": 15, "er": 1.23, "followers": 26413, "date": "2026-11-15", "url": "https://www.instagram.com/p/DfxGn61vDig/", "video": true, "ratio": 0, "score": 1.35, "status": "未处理", "x": 2.4}, {"id": "DejPpklPuSc", "tracker": "Ediie 儿科医生 竞对", "competitor": "dr.nisa.khalil", "caption": "Kenapa saya pilih untuk jadi doktor? 💜\n\nBaru-baru ni, 4 orang pelajar dari SM Sains Segamat datang jauh-jauh untuk bertanya tentang perjalanan saya menjadi seorang doktor.\n\nSalah satu soalan mereka buat saya teringat kembali zaman kecil.\n\nSaya pernah kehilangan seorang adik perempuan ketika usianya baru setahun lebih. Waktu itu, saya selalu melihat doktor dan pasukan hospital merawat adik saya di Hospital Kuala Lumpur (HKL).\n\nPengalaman itulah antara sebab saya mula bercita-cita untuk menjadi doktor.\n\nHari ini, selepas bertahun-tahun dalam bidang pediatrik, saya semakin faham bahawa menjadi doktor bukan sekadar tentang gelaran.\n\nIa tentang amanah, empati dan tanggungjawab menjaga nyawa serta kesihatan orang lain.\n\nTerima kasih adik-adik dari SM Sains Segamat kerana sudi datang berjumpa saya. Semoga dipermudahkan perjalanan kalian untuk mencapai cita-cita. 💜\n\nUntuk ibu ayah, kalau anak bercita-cita nak jadi doktor, galakkan mereka bertanya, belajar dan memahami apa sebenarnya tugas seor", "transcript": "Pelajar datang jauh dari segamat untuk tanya saya satu soalan. Macam mana untuk kemula-mula nak jadi doktor kakak? Saya ada seorang adik perempuan yang dah meninggal dunia masa dia berumur setahun lebih. Adik saya selalu kerak kali pulang adik ke hospital di HKL bila adik-adik masuk ICU dan kita pergi ke HKL. Saya dekat dulu, saya dah nampak dah macam doktor ni perjalanan dia macam orang pandang tinggi kan. So okay, I'm going to become a doctor macam itulah. Kalau anak awak minat nak jadi doktor, galakkan dia tanya soalan dan tengok sendiri kerja doktor. Sebab bidang ni bukan sekadar tentang taita, ia tentang menjaga anak orang lain dengan penuh tangan jawab. Terima kasih adik-adik dari segamat. Semoga dipermudahkan perjalanan awak semua.", "brk": "Hook类型: 情感共鸣/故事引入\n结构: 学生远道提问 → 揭开童年痛点与初心 → 阐述医生职业使命与寄语\n为什么火: 用真实感人的个人经历和医者初心引发强烈情感共鸣\n改编角度: 结合男生穿搭博主历程，分享当初为什么坚持做时尚内容，用真实心路历程引发粉丝与品牌的深度共鸣。", "my": "最近收到 1.2 Million Views 的那条视频，很多人跑来问我，到底怎么才能拍出好看的 OOTD。\n其实我一开始拍穿搭的时候，也以为只要买最贵的大牌，或者每天穿得跟秀场一样夸张就行。\n后来才发现，根本不是这样，真正的穿搭不是为了堆砌单品，而是找到适合自己的 Style。\n今天分享 3 个普通男生也能驾驭的穿搭技巧，第一个是运用 Oversized Blazer 加上 Wide Leg Pants。\n上半身宽松一点，整个人看起来更有层次感，而且对各种身材都很友好。\n这件 Jacket 的版型比我想象中好，尤其是肩线和长度，搭起来还蛮有气场的。\n第二个技巧是做好 Color Matching，不用搞得太复杂。\n全身保持两到三个颜色以内，特别是 All Black Look，简单但很有感觉。\n黑色的单品很好搭，而且不容易出错，走在路上很有 Clean Fit 的味道。\n第三个技巧是注重细节和配饰，比如加一顶帽子或者一个简单的包包。\n不用花大钱买一堆东西，只要基础款选对剪裁，整体质感就出来了。\n很多粉丝以前也是随便穿一件 T 恤就出门，总是觉得自己穿不出好看的感觉。\n用了这套搭配逻辑之后，不仅每天出门不用烦恼穿什么，还开始收到朋友的夸奖。\n想看这套搭配的具体单品和更多细节的话，可以直接发 IG DM 问我。\nSave 起来，下次直接照着穿。", "tags": "DrNisaKhalil, SMSainsSegamat, PakarKanakKanak, PediatricianMalaysia, CitaCitaJadiDoktor", "bait": false, "type": "Video", "likes": 267, "comments": 1, "er": 1.01, "followers": 26413, "date": "2026-10-16", "url": "https://www.instagram.com/p/DejPpklPuSc/", "video": true, "ratio": 0, "score": 1.02, "status": "未处理", "x": 1.8}, {"id": "De37fdbPbIw", "tracker": "Ediie 儿科医生 竞对", "competitor": "dr.nisa.khalil", "caption": "Cooking but in different styles ✨", "transcript": "", "brk": "", "my": "", "tags": "", "bait": false, "type": "Video", "likes": 171, "comments": 17, "er": 0.71, "followers": 26413, "date": "2026-10-24", "url": "https://www.instagram.com/p/De37fdbPbIw/", "video": true, "ratio": 0, "score": 0.84, "status": "未处理", "x": 1.5}, {"id": "DfHe1PVmLU8", "tracker": "Ediie 儿科医生 竞对", "competitor": "dr.nisa.khalil", "caption": "“Dulu mak jaga kamu macam ni, besar elok je.”\n \nPernah dengar ayat ni bila atuk nenek tolong jaga cucu? 😅\n\nSebagai doktor kanak-kanak, saya selalu nampak parents serba salah. Nak ikut nasihat keselamatan bayi yang terkini, tapi dalam masa sama tak nak kecilkan hati mak ayah sendiri.\n\nSebenarnya, ada beberapa perkara tentang penjagaan bayi yang dah berubah mengikut perkembangan ilmu perubatan.\n\n💜 1. Bayi tidur meniarap atau terlentang?\n\nBayi perlu tidur terlentang setiap kali tidur untuk mengurangkan risiko SIDS (kematian mengejut bayi semasa tidur). Pastikan tilam rata, padat dan tiada bantal atau patung dalam katil bayi.\n\n💜 2. Boleh ke bagi madu pada bayi bawah 1 tahun?\n\nTak boleh, walaupun sedikit. Madu boleh mengandungi spora bakteria yang menyebabkan infant botulism. Madu yang dimasak pun tak sesuai untuk bayi bawah setahun.\n\n💜 3. Baby walker bantu anak cepat berjalan?\n\nTak. Baby walker tak membantu bayi belajar berjalan lebih awal, malah meningkatkan risiko kemalangan. Aktiviti be", "transcript": "", "brk": "Hook类型: 身份共鸣与代际冲突痛点\n结构: 抛出长辈金句 → 医生视角引出育儿观念冲突 → 列举4个过时育儿误区 → 给出科学安全建议\n为什么火: 精准踩中年轻父母面对长辈传统育儿法时的尴尬与纠结，提供科学依据解决家庭矛盾。\n改编角度: 结合男生穿搭，如《长辈总嫌你穿得太宽松？3个现代潮流与老一辈审美的平衡法则》，解决穿搭代沟。", "my": "谁说男生穿搭一定要复杂？\n\n很多人以为要拍出好看的 OOTD，一定要买很多昂贵的新衣服，或者每天花好几个小时搭配。\n\n其实不是，真正好看的穿搭往往很简单，重点是版型和比例。\n\n今天分享 3 个平时穿搭经常用到的实用技巧。\n\n第一点，善用 Oversized 的单品。上半身选择稍微宽松一点的 Jacket 或 Blazer，不仅很有层次感，还能让整体比例更好看。\n\n第二点，裤子尽量选 Straight Cut 或者 Wide Leg 剪裁。这样可以修饰腿型，走起路来也比较有 Casual 的感觉，不会显得太拘束。\n\n第三点，配饰不需要太多。身上有一两个亮点就够了，比如一个简单的包包或者一顶帽子，维持 Clean Look 的质感。\n\n以前刚开始接触穿搭的时候，我也盲目跟过很多复杂的 Trend，结果整套衣服看起来很乱，一点个人风格都没有。\n\n后来学会做减法，专注于基础款和干净的版型，粉丝和互动反而慢慢变好了，也开始有更多品牌找我合作。\n\n想看这套衣服的完整搭配细节吗？\n\n直接私信我，或者去主页看我的最新 OOTD。", "tags": "DrNisaKhalil, DoktorKanakKanak, PenjagaanBayi, KeselamatanBayi, PerkembanganAnak", "bait": false, "type": "Carousel", "likes": 160, "comments": 0, "er": 0.61, "followers": 26413, "date": "2026-10-30", "url": "https://www.instagram.com/p/DfHe1PVmLU8/", "video": false, "ratio": 0, "score": 0.61, "status": "未处理", "x": 1.1}, {"id": "Dgj6bG3jo63", "tracker": "Ediie 儿科医生 竞对", "competitor": "dr.nisa.khalil", "caption": "\"Doctor, I've stopped speaking English to him. I'm scared he'll get confused.\"\n\nI hear this quite often in clinic. And I understand where it comes from. Bila anak lambat bercakap, we start looking for a reason, and the second language becomes the easiest one to blame.\n\nBut a baby's brain is built to learn two languages at the same time. He isn't confused. He's simply keeping two \"dictionaries\".\n\nWhen he says \"Nak water\", that's not a mistake. He's using the words he already knows. That's a clever child finding his way.\n\nAnd when you count his words, count both languages. \"Susu\", \"ball\", \"kucing\", \"car\". Semua tu dikira.\n\nSo please, keep talking to him in the language you're most comfortable with. The warmth matters more than getting it \"right\".\n\nWhat I do want mama to watch for: if he's slow in both languages, that's not because of bilingualism. Bring him to see a doctor.\n\nChildren don't talk late because they hear too many languages. They talk late when not enough people are talking t", "transcript": "", "brk": "Hook类型: 痛点直击/身份共鸣\n结构: 抛出常见焦虑场景 → 专家澄清底层认知 → 给出具体判断标准与行动建议\n为什么火: 直击双语育儿家庭的核心焦虑，用专业且温暖的语气为妈妈们卸下心理包袱\n改编角度: 结合男生穿搭，拆解“普通男生怎么穿才能摆脱路人感/不用花大钱买大牌也能很有型”的底层逻辑", "my": "谁说男生穿搭一定要复杂？\n\n很多人觉得，要搭出高级感，衣柜里必须塞满各种大牌和流行单品。\n\n其实真不是这样，重点其实在版型和叠穿的细节。\n\n第一点，选一件 Oversized Blazer。\n上半身稍微宽松一点，整体比例会顺眼很多，而且完全不用花大钱买一堆衣服。\n\n第二点，搭一条 Straight Cut Pants。\n直筒裤真的不挑人，不管配球鞋还是皮鞋都很顺，每天出门不用花时间想破头。\n\n第三点，简单加一点配饰。\n不用太夸张，一顶帽子或一个简单的包包就够了，整套 Look 马上有那个感觉。\n\n以前每天出门前都要试三四套衣服，换来换去还是觉得很乱，根本找不到自己的 Style。\n学会这样搭之后，随便拿两件基础款就能直接出门，简单但很有感觉。\n\n想看这套的细节搭配吗？\n直接私信我，或者点主页看更多 OOTD 分享。", "tags": "bilingualkids, speechdelay, childdevelopment, parentingmalaysia, drnisakhalil", "bait": false, "type": "Carousel", "likes": 128, "comments": 7, "er": 0.51, "followers": 26413, "date": "2026-12-05", "url": "https://www.instagram.com/p/Dgj6bG3jo63/", "video": false, "ratio": 0, "score": 0.56, "status": "未处理", "x": 1.0}, {"id": "DfRyGvjGHdY", "tracker": "Ediie 儿科医生 竞对", "competitor": "dr.nisa.khalil", "caption": "Nak anak hebat macam ni, apa rahsianya? 🤔\n\nSoalan ni saya selalu dapat dalam clinic. Dan jawapan yang ramai mak ayah ingat: tambah kelas, push dia lagi.\n\nTapi bila saya tengok 4 budak ni, apa yang mak ayah diorang buat lain sikit:\n\n🇲🇾 Nicol David: mak ayah dia bagi restu bila dia nak pergi jauh kejar minat dia\n🏎️ Kimi Antonelli: mak ayah dia selalu ada kat sebelah\n🎸 Miles: rumah penuh alat muzik, senang je dia nak capai\n🥁 Santi: ayah dia join sekali, main sama-sama\n\nLatihan memang penting. Tapi kajian besar jumpa, dalam sukan latihan cuma terangkan lebih kurang 1 per 5 je. Dan yang menang masa kecik, belum tentu jadi juara dunia.\n\nSebagai paediatrician dan mak, ni yang saya pesan: tak payah kejar menang awal. Cukup dia ada dekat benda yang dia suka. 💜\n\nSlide 10 ada checklist dan tanda bila nak slow down. Simpan dulu, nanti senang tengok balik 🔖\n\n👇 Anak you masuk berapa kelas seminggu? 0, 1-2, atau 3+?\n\nHantar kat kawan yang asyik tambah kelas anak dia 😄\n\nKredit, terima kasih semua 💜\n🇲🇾", "transcript": "", "brk": "Hook类型: 痛点直击（家长盲目给孩子加课的教育焦虑）\n结构: 抛出疑问（Clinic常见问题） → 颠覆认知（不是拼加课） → 举例论证（名人父母的做法） → 给出解法（滑动看checklist）\n为什么火: 击中父母对孩子教育的焦虑，用 Nicol David 等名人案例作背书，观点反常识且温情。\n改编角度: 借用此结构，对比“盲目买大牌服装/跟风买网红款”与“参考明星穿搭法则”，戳中粉丝不会穿搭的痛点。", "my": "谁说男生穿搭一定要复杂？\n\n很多人觉得，想要穿出感觉，一定要买很多名牌，或者全身都是很夸张的 Streetwear。\n\n其实不是，我看过很多很会穿的男生，他们用的单品都很简单。\n\n今天分享 3 个平时拍 OOTD 常用的搭配小心思。\n\n第一个，重点放在版型。\n\noversized jacket 或者是 straight cut pants，上半身宽松一点，整体比例会更好看。\n\n不用买太多衣服，这几件基本的单品，就能搭出好几种不同的 Fit。\n\n第二个，颜色不要太乱。\n\n全身黑或者简单黑白配，基本上不会出错。\n\n不用每天花很多时间想要穿什么，简单但细节不能少。\n\n第三个，配饰加一点分。\n\n一顶帽子或者一个简单的包包，就能让整套衣服看起来有精神。\n\n不用花大钱买一堆东西，懂得利用现有的单品就很够用了。\n\n以前我刚开始做 OOTD 的时候，也是什么都想往身上搭，结果整套看起来很乱，也没有自己的 Style。\n\n后来试着精简单品，把重点放在剪裁和搭配上，才找到比较适合自己的 Clean Fit 风格。\n\n这套可以吗？\n\n想看哪位明星的同款？\n\n留言告诉我，下一套拍给你们看。", "tags": "parentingmalaysia, anakhebat, tumbesarananak, drnisakhalil", "bait": false, "type": "Carousel", "likes": 99, "comments": 3, "er": 0.39, "followers": 26413, "date": "2026-11-03", "url": "https://www.instagram.com/p/DfRyGvjGHdY/", "video": false, "ratio": 0, "score": 0.41, "status": "未处理", "x": 0.7}, {"id": "DeY4nA6Pv0V", "tracker": "Ediie 儿科医生 竞对", "competitor": "dr.nisa.khalil", "caption": "“Jangan pasang kipas malam2. Nanti anak demam.”\n\nMesti pernah dengar kan? 😅\n\n*Boleh ke tidur dengan kipas menyebabkan anak demam?*\nTak. Angin kipas sendiri tak menyebabkan jangkitan virus atau bakteria, antara punca paling biasa demam kanak-kanak.\n\nTapi kenapa anak menggigil walaupun badan panas?\n\nBila demam bermula, otak boleh naikkan sasaran suhu badan. Anak pun rasa sejuk dan menggigil walaupun suhu badannya sedang naik. Sebab tu nampak macam kipas yang buat dia demam.\n\nKalau anak sihat dan selesa, boleh je guna kipas. Pastikan bilik tak terlalu panas atau terlalu sejuk.\n\nKalau anak dah demam:\n• Jangan halakan kipas kuat terus pada anak, especially kalau dia menggigil.\n• Pastikan cukup minum atau susu.\n• Perhatikan pernafasan, kencing dan respons anak, bukan nombor pada thermometer sahaja.\n\n⚠️ Bayi bawah 3 bulan dengan suhu 38°C atau lebih perlu pemeriksaan segera. Bayi 3–6 bulan dengan suhu 39°C atau lebih juga perlu dinilai segera.\n\nJika anak susah bernafas atau susah dikejutkan, ", "transcript": "Jangan pasang kipas kuat sangat malam-malam. Nanti anak demam. Mesti pernah dengar kan? Tapi boleh ke kipas sebenarnya kasa-pibar? Hai semua, saya Dr. Nissa Khalil. Let's check this together. Jawapan pendek tak pas tak bagi anak barat infeksi atau bakteran infeksi. Dan infeksi memang antara sebab paling common anak dapat demam. Tapi saya faham kenapa orang connect the two. Anak tidurkan kipas rasa sejuk. Dan tengah malam dia mula menggigir. Cek tempel cek. Eh demam! So nampak macam kipas tu yang buat dia demam. But actually sometimes the fever causes the chills. Bila badan di teg infeksi, botak naikkan tempercah set point. Sebab tu anak boleh rasa cool dan menggigir. Walaupun tempercah badan tengah naik. So kalau anak sihat dan comfortable, tak perlu tutup kipas semata-mata sebab takut dia demam. Just make sure bilik comfortable. Tak terlalu panas, tak terlalu secukup. Kalau anak dah demam, jangan aim kipas kuat-kuat dekat dia. Semata-mata nak paksa tempercah tu turun. Fokus on comfort, fluids and how your child looks and behaves. And kalau baby bawah 3 bulan dengan tempercah 38 degree ciasa, atau lebih kena jumpa doktor hari tu juga. Untuk any other age, kalau susah bernafas, terlalu laj hajik tak nak minum atau nampak sangat tak sihat. Get them chat. So no, the fan did not cost the fever. Terima kasih kerana menonton.", "brk": "Hook类型: 破除迷信/常识反转\n结构: 抛出民间长辈误区 → 给出科学结论 → 解释真正原理 → 给出正确应对建议\n为什么火: 用权威医生身份直接打破育儿老观念，戳中新手父母的焦虑与好奇心\n改编角度: 改编为男生穿搭避坑：“别再听信‘某某单品显矮/难驾驭’的鬼话，其实是你没用这3个 Styling 细节。”", "my": "谁说男生穿搭一定要复杂？\n很多人以为，想要穿出高级感，一定要买很贵的牌子，或者天天花几个小时研究最新流行趋势。\n其实不是，真正好看的穿搭，往往靠的是版型和日常单品的细节，不需要花大钱也能搞定。\n今天分享 3 个普通男生也能轻松驾驭的搭配方法。\n第一个，注意上半身和下半身的比例。\n选择 Oversized Jacket 搭 Wide Leg Pants。\n上半身稍微宽一点，整体线条会更顺。\n花两千五拍一条 IG Reel 就能看到效果，让整个人看起来很有精神。\n第二个，选对单品公式。\n比如黑色西装外套搭直筒裤。\n这种基本款不容易出错，质感也很到位。\n单件衣服不需要太贵，关键是肩线和长度要合身。\n第三个，多利用基础配饰。\n帽子或者简单的包包都能加分。\n不用弄得很夸张，简单但细节不能少。\n以前我买衣服只看便宜，结果随便乱搭出门，总是觉得哪里怪怪的。\n后来学会看版型和搭配原因，才发现其实只要掌握几个简单的 Outfit 公式，每天出门就不用烦恼了。\n想看哪位明星的同款？\n赶快在下面留言告诉我。\n想看哪位明星的同款？", "tags": "DrNisaKhalil, DemamAnak, DemamBayi, KesihatanKanakKanak, PakarKanakKanak", "bait": false, "type": "Video", "likes": 87, "comments": 7, "er": 0.36, "followers": 26413, "date": "2026-10-12", "url": "https://www.instagram.com/p/DeY4nA6Pv0V/", "video": true, "ratio": 0, "score": 0.41, "status": "未处理", "x": 0.7}, {"id": "DfMIQ87vVE9", "tracker": "Ediie 儿科医生 竞对", "competitor": "dr.nisa.khalil", "caption": "Orang tanya kerja apa, saya jawab “doktor budak”. Kalau nak sebut semua, tak habis 😅\n\nMak ayah pun sama kan, title kat rumah lagi banyak dari title kat office.\n\nTitle tak rasmi you all apa? Komen kat bawah, saya nak baca 💜\n\n#DoktorKanakKanak #PakarKanakKanak #ParentingMalaysia #MakMakMalaysia", "transcript": "I'm all alone, I sit the free, I'm the night, at night", "brk": "Hook类型: 身份共鸣\n结构: 自嘲身份 → 引发共鸣 → 互动提问\n为什么火: 精准切中父母多重身份的痛点，引发情感共鸣与评论区互动\n改编角度: 结合男生穿搭日常，吐槽“在外潮流博主，在家其实是衣服怎么洗都不干的普通男生”，引发粉丝共鸣并评论。", "my": "", "tags": "DoktorKanakKanak, PakarKanakKanak, ParentingMalaysia, MakMakMalaysia", "bait": false, "type": "Video", "likes": 103, "comments": 2, "er": 0.4, "followers": 26413, "date": "2026-11-01", "url": "https://www.instagram.com/p/DfMIQ87vVE9/", "video": true, "ratio": 0, "score": 0.41, "status": "未处理", "x": 0.7}, {"id": "DfcIzoDPFAf", "tracker": "Ediie 儿科医生 竞对", "competitor": "dr.nisa.khalil", "caption": "Sorry i’m busy now. You can take all my stuff first 😄", "transcript": "Baby baby baby, come the day I saw you", "brk": "Hook类型: 身份共鸣\n结构: 抓马开场 → 搞笑自嘲 → 秀穿搭/物品\n为什么火: 用幽默反差梗精准击中年轻人的恋爱脑日常，互动感极强\n改编角度: 结合男生穿搭，用“女友拿走我衣橱里所有衣服”的搞笑情境展示OOTD", "my": "谁说男生衣柜里一定要塞满各种复杂的单品？\n\n很多人以为，想要穿出那种很有质感的 Clean Look，就要花很多心思去买各种大牌或者很贵的设计。\n\n其实完全不用，重点根本不在衣服有多贵。\n\n只要掌握这三个搭配思路，普通男生也能轻松驾驭。\n\n第一，版型一定要选对。\n上半身稍微宽松一点，搭一件 Oversized Jacket，整个人看起来才不会太拘谨。\n肩膀的线条撑得起来，整体比例自然就会很好看。\n\n第二，裤子要懂得做减法。\n不要选太紧或者太多口袋的款式，直接一条 Straight Cut Pants 就可以了。\n视觉上拉长比例，简单但很有精神。\n\n第三，颜色不要太杂。\n全身尽量控制在两三个颜色以内，像 All Black 或者是黑白灰的组合，怎么穿都不会出错。\n出门前花五分钟搞定，整个人的 Style 就出来了。\n\n以前我总觉得要买很多衣服才能搭出不同的感觉，每天站在衣柜前面不知道穿什么。\n现在只要抓住这几件基本款，每天出门不仅快，而且还蛮有自信的。\n\n想看这套的详细单品还是想找别的穿搭灵感？\n直接在 Instagram 敲我 DM 好了。", "tags": "", "bait": false, "type": "Video", "likes": 97, "comments": 3, "er": 0.38, "followers": 26413, "date": "2026-11-07", "url": "https://www.instagram.com/p/DfcIzoDPFAf/", "video": true, "ratio": 0, "score": 0.4, "status": "未处理", "x": 0.7}, {"id": "DelQ7gvvdwS", "tracker": "Ediie 儿科医生 竞对", "competitor": "dr.nisa.khalil", "caption": "Ingat ya parents! You guys will always be ❤️", "transcript": "Take a second, matter of fact, you should take 4B and think before your people will stay 4B.", "brk": "Hook类型: 身份共鸣\n结构: 警告提示 → 核心反思 → 行为呼吁\n为什么火: 戳中父母对亲子关系的焦虑，引发强烈的情感共鸣。\n改编角度: 结合男生日常穿搭痛点，开头直击普通男生不会打扮的误区，引出明星同款进阶技巧。", "my": "今天这套怎样？\n很多人觉得男生出门穿搭一定要很复杂，\n身上必须叠穿很多件，\n或者买一堆很贵的单品，\n其实完全不用这样。\n很多人以为只要衣柜里的衣服买够多，\n或者跟着潮流盲目乱搭，\n就能搭出好看的 Clean Fit。\n其实根本不是这样，\n真正的问题是你没有把重点放在版型和细节上。\n今天分享 3 个平时拍 OOTD 常用的搭配方法。\n第一，试试 Oversized Jacket 搭 Wide Leg Pants。\n上半身稍微宽鬆一点，\n整个人比例会好很多。\n这套其实很简单，\n重点是肩膀和裤管的线条要顺。\n第二，尝试一下 All Black Look。\n全身黑色系真的不容易出错，\n只要注意材质上的层次，\n看起来就会很有质感。\n第三，鞋子的选择也很关键。\n一双合适的单品能把整套穿搭撑起来，\n不用买到最贵的，\n舒服而且顺眼最重要。\n以前我也会为了找灵感花很多时间，\n每天出门前都在衣柜前面纠结很久，\n不知道怎么搭才对。\n后来慢慢找到自己的 Style，\n每天花一点时间整理版型跟细节，\n现在出门反而变得很简单，\n随便一套都有感觉。\n如果你也想看看这套是怎么搭的，\n或者想看哪位明星的同款，\n可以直接点我的主页看更多 OOTD 穿搭。\n这套你们给几分？", "tags": "", "bait": false, "type": "Video", "likes": 86, "comments": 0, "er": 0.33, "followers": 26413, "date": "2026-10-17", "url": "https://www.instagram.com/p/DelQ7gvvdwS/", "video": true, "ratio": 0, "score": 0.33, "status": "未处理", "x": 0.6}]</script>
+<script>
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const SUPA = 'https://vacyurbwrfdegcudohtp.supabase.co';
+const ANON = 'sb_publishable_4znK_j1F5F8LgzGtePcGJw_NvVuo2dJ';
+const STATUSES = ["未处理", "拍摄中", "已处理", "跳过"];
+document.getElementById('updated').textContent = '更新于 2026-12-11 11:48 (GMT+8)';
+const PAGE = 48;
+let shown = PAGE;
+let videoOnly = false;
+let curTab = '全部';
+
+const $ = id => document.getElementById(id);
+const fmt = n => n >= 1e6 ? (n/1e6).toFixed(1)+'M' : n >= 1e3 ? (n/1e3).toFixed(1)+'K' : String(n);
+const getKey = () => ANON;  // anon key is baked in — safe, can only change status
+const I = n => '<svg class="ic"><use href="#i-' + n + '"/></svg>';
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const byRec = {}; DATA.forEach(d => byRec[d.id] = d);
+const TRENDS = [];
+DATA.forEach(d => {
+  d.days = d.date ? Math.max(0, Math.floor((Date.now() - new Date(d.date + 'T00:00:00')) / 864e5)) : null;
+  d.horse = d.followers > 0 && d.followers < 50000 && ((d.x || 0) >= 2 || d.score >= 10);
+});
+const PRESETS = [
+  { k: 'px', icon: 'trend', label: '真爆款 ×2+', f: d => (d.x || 0) >= 2 },
+  { k: 'pn', icon: 'star', label: '近7天', f: d => d.days !== null && d.days <= 7 },
+  { k: 'ph', icon: 'zap', label: '黑马', f: d => d.horse },
+  { k: 'pb', icon: 'magnet', label: '引流帖', f: d => d.bait },
+];
+const presetOn = {};
+
+function toast(msg, ok) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  t.style.borderColor = ok ? 'var(--green)' : 'var(--red)';
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// filters
+const comps = [...new Set(DATA.map(d => d.competitor))].sort();
+comps.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = '@'+c; $('fComp').appendChild(o); });
+[...new Set(DATA.map(d => d.tracker))].forEach(t => { const o = document.createElement('option'); o.value = t; o.textContent = t; $('fTracker').appendChild(o); });
+
+function matchQ(d) {
+  const q = ($('fSearch').value || '').trim().toLowerCase();
+  return !q || (d.caption + ' ' + (d.tags || '') + ' ' + (d.transcript || '') + ' ' + (d.brk || '') + ' ' + d.competitor).toLowerCase().includes(q);
+}
+
+function basePool() {
+  const t = $('fTracker').value, c = $('fComp').value;
+  return DATA.filter(d => (!t || d.tracker === t) && (!c || d.competitor === c) && (!videoOnly || d.video)
+    && matchQ(d) && PRESETS.every(p => !presetOn[p.k] || p.f(d)));
+}
+
+function filtered() {
+  const s = $('fSort').value;
+  let arr = basePool().filter(d => curTab === '全部' || d.status === curTab);
+  const key = { score:'score', er:'er', comments:'comments', likes:'likes', x:'x' }[s];
+  if (s === 'date') arr.sort((a,b) => (b.date||'').localeCompare(a.date||''));
+  else arr.sort((a,b) => (b[key]||0) - (a[key]||0));
+  return arr;
+}
+
+let dragRec = null;
+
+function renderTabs() {
+  const pool = basePool();
+  const counts = { '全部': pool.length };
+  STATUSES.forEach(s => counts[s] = pool.filter(d => d.status === s).length);
+  $('tabs').innerHTML = '';
+  ['全部', ...STATUSES].forEach(name => {
+    const el = document.createElement('div');
+    el.className = 'tab' + (curTab === name ? ' on' : '') + (name !== '全部' ? ' droppable' : '');
+    el.innerHTML = esc(name) + ' <span class="cnt">' + counts[name] + '</span>';
+    el.onclick = () => { curTab = name; shown = PAGE; render(); };
+    if (name !== '全部') {
+      el.ondragover = e => { if (dragRec) { e.preventDefault(); el.classList.add('over'); } };
+      el.ondragleave = () => el.classList.remove('over');
+      el.ondrop = e => {
+        e.preventDefault(); el.classList.remove('over');
+        const d = byRec[dragRec]; dragRec = null;
+        if (d && d.status !== name) setStatus(d, name);
+      };
+    }
+    $('tabs').appendChild(el);
+  });
+}
+
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const el = e.target, pid = el.dataset.pid;
+      if (!el.querySelector('iframe')) {
+        const f = document.createElement('iframe');
+        f.src = 'https://www.instagram.com/p/' + pid + '/embed/';
+        f.loading = 'lazy'; f.allow = 'autoplay; encrypted-media';
+        el.appendChild(f);
+      }
+      io.unobserve(el);
+    }
+  });
+}, { rootMargin: '400px' });
+
+async function setStatus(d, val) {
+  try {
+    const r = await fetch(SUPA + '/rest/v1/posts?post_id=eq.' + encodeURIComponent(d.id), {
+      method: 'PATCH',
+      headers: { 'apikey': ANON, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+      body: JSON.stringify({ status: val })
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    d.status = val;
+    cacheStatus(d.id, val);
+    toast('✓ @' + d.competitor + ' 已移到「' + val + '」', true);
+  } catch (e) {
+    toast('更新失败: ' + e.message + (String(e.message).includes('401') || String(e.message).includes('403') ? ' — 密钥无效?' : ''), false);
+  }
+  render();
+}
+
+function card(d, idx) {
+  const el = document.createElement('div');
+  el.className = 'card' + ((d.x || 0) >= 2 ? ' outlier' : '');
+  el.style.animationDelay = Math.min(idx % PAGE, 14) * 30 + 'ms';
+  el.draggable = true;
+  el.ondragstart = e => {
+    dragRec = d.id;
+    e.dataTransfer.effectAllowed = 'move';
+    el.classList.add('lifting');
+    document.body.classList.add('dragging');
+  };
+  el.ondragend = () => {
+    el.classList.remove('lifting');
+    document.body.classList.remove('dragging');
+    dragRec = null;
+  };
+  const typeIcon = d.video ? 'video' : (d.type === 'Carousel' ? 'layers' : 'image');
+  const days = d.days, horse = d.horse;
+  const ago = days === null ? '' : (days === 0 ? '今天' : days + '天前');
+  const lines = (d.caption || '').split('\n').map(l => l.trim()).filter(Boolean);
+  const hook = lines[0] || '';
+  const tr = (d.transcript && d.transcript !== '(转录失败)' && d.transcript !== '(无口播内容)') ? d.transcript : '';
+  el.innerHTML = `
+    <div class="embed" data-pid="${d.id}"><div class="ph"><svg class="ic"><use href="#i-${typeIcon}"/></svg></div></div>
+    <div class="meta">
+      <div class="row1">
+        <span class="handle" title="拖到上方 tab 即可归类">${I('grip')}</span>
+        <a class="who" href="https://www.instagram.com/${d.competitor}/" target="_blank">@${d.competitor}</a>
+        <span class="badge">${d.type || '-'}</span>
+        ${days !== null && days <= 7 ? '<span class="badge bnew">' + I('star') + '新帖</span>' : ''}
+        ${horse ? '<span class="badge bhorse">' + I('zap') + '黑马</span>' : ''}
+        ${d.bait ? '<span class="badge bbait" title="「留言XX」引流打法 — 评论被引流放大,漏斗设计值得学">' + I('magnet') + '引流</span>' : ''}
+        <span class="date" title="${d.date || ''}">${ago}</span>
+      </div>
+      <div class="nums">
+        <span class="num hot" title="Viral Score">${I('flame')}<b>${d.score}</b></span>
+        ${(d.x || 0) >= 2 ? '<span class="num x" title="是自家平均热度的多少倍">' + I('trend') + '<b>×' + d.x + '</b></span>' : ''}
+        <span class="num er" title="Engagement Rate">${I('pct')}<b>${d.er}%</b></span>
+        <span class="num" title="Likes">${I('heart')}<b>${d.likes > 0 ? fmt(d.likes) : '隐藏'}</b></span>
+        <span class="num" title="Comments">${I('msg')}<b>${fmt(d.comments)}</b></span>
+        <span class="num" title="Followers">${I('users')}<b>${fmt(d.followers)}</b></span>
+      </div>
+      <div class="cap" onclick="this.classList.toggle('open')"></div>
+      ${d.brk ? '<div class="ai" onclick="this.classList.toggle(&quot;open&quot;)"></div>' : ''}
+      ${d.my ? '<div class="mine" onclick="this.classList.toggle(&quot;open&quot;)"></div>' : ''}
+      <div class="srow"><label>状态</label><select class="status btn s${d.status}"></select>
+        <button class="abtn copy" title="复制完整文案">${I('copy')}文案</button>
+        ${tr ? '<button class="abtn mic" title="复制视频口播逐字稿">' + I('mic') + '口播</button>' : ''}
+        ${d.my ? '<button class="abtn minec" title="复制我的改写口播稿(可直接拍)">' + I('mic') + '我的稿</button>' : ''}
+        <button class="abtn brief" title="复制拍摄 Brief(数据+Hook+AI拆解+我的稿+口播稿+文案)">${I('clip')}Brief</button>
+        <a class="abtn" href="${d.url}" target="_blank" title="打开 Instagram 原帖">${I('ext')}</a></div>
+    </div>`;
+  const capEl = el.querySelector('.cap');
+  const restTxt = lines.slice(1).join('\n');
+  capEl.innerHTML = hook ? '<b>' + esc(hook) + '</b>' + (restTxt ? '<br>' + esc(restTxt).replace(/\n/g, '<br>') : '') : '';
+  const aiEl = el.querySelector('.ai');
+  if (aiEl) aiEl.innerHTML = '<b>💡 AI 拆解</b><br>' + esc(d.brk).split(String.fromCharCode(10)).join('<br>');
+  const myEl = el.querySelector('.mine');
+  if (myEl) myEl.innerHTML = '<b>🎬 我的版本(可直接拍)</b><br>' + esc(d.my).split(String.fromCharCode(10)).join('<br>');
+  const sel = el.querySelector('.status');
+  STATUSES.forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = s; sel.appendChild(o); });
+  sel.value = d.status;
+  sel.onchange = () => setStatus(d, sel.value);
+  el.querySelector('.copy').onclick = () =>
+    navigator.clipboard.writeText(d.caption || '').then(() => toast('✓ 文案已复制', true));
+  const micBtn = el.querySelector('.mic');
+  if (micBtn) micBtn.onclick = () =>
+    navigator.clipboard.writeText(tr).then(() => toast('✓ 口播稿已复制', true));
+  const mineBtn = el.querySelector('.minec');
+  if (mineBtn) mineBtn.onclick = () =>
+    navigator.clipboard.writeText(d.my).then(() => toast('✓ 我的改写稿已复制', true));
+  el.querySelector('.brief').onclick = () => {
+    const NL = String.fromCharCode(10);
+    const parts = ['🎬 爆款参考 @' + d.competitor + ((d.x || 0) >= 2 ? '(自家平均 ×' + d.x + ')' : ''),
+      '📊 🔥' + d.score + ' | ER ' + d.er + '% | ❤️ ' + (d.likes > 0 ? fmt(d.likes) : '隐藏') +
+      ' | 💬 ' + fmt(d.comments) + ' | 👥 ' + fmt(d.followers) + (ago ? ' | ' + ago : ''),
+      '🔗 ' + d.url, '✍️ Hook: ' + hook];
+    if (d.brk) parts.push('——— AI 拆解 ———', d.brk);
+    if (d.my) parts.push('——— 我的版本(可直接拍)———', d.my);
+    if (tr) parts.push('——— 竞对原口播稿 ———', tr);
+    parts.push('——— 完整文案 ———', d.caption || '');
+    navigator.clipboard.writeText(parts.join(NL)).then(() => toast('✓ Brief 已复制,可直接发给拍摄/剪辑', true));
+  };
+  io.observe(el.querySelector('.embed'));
+  return el;
+}
+
+function render() {
+  renderTabs();
+  const arr = filtered();
+  const grid = $('grid'); grid.innerHTML = '';
+  arr.slice(0, shown).forEach((d, i) => grid.appendChild(card(d, i)));
+  $('empty').style.display = arr.length ? 'none' : '';
+  $('moreWrap').style.display = arr.length > shown ? '' : 'none';
+}
+
+
+function applyStatusCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem('st_cache') || '{}');
+    Object.keys(c).forEach(rid => { const d = byRec[rid]; if (d) d.status = c[rid]; });
+  } catch (e) {}
+}
+
+function cacheStatus(rid, val) {
+  try {
+    const c = JSON.parse(localStorage.getItem('st_cache') || '{}');
+    c[rid] = val; localStorage.setItem('st_cache', JSON.stringify(c));
+  } catch (e) {}
+}
+
+// live status refresh (so weekly-baked page shows current statuses)
+async function refreshStatuses() {
+  applyStatusCache(); render();  // last-known statuses first
+  if (Date.now() - (+localStorage.getItem('st_ts') || 0) < 600000) return;  // 10-min throttle
+  localStorage.setItem('st_ts', String(Date.now()));
+  const fresh = {};
+  try {
+    const r = await fetch(SUPA + '/rest/v1/posts?select=post_id,status', { headers: { 'apikey': ANON } });
+    if (!r.ok) return;
+    (await r.json()).forEach(row => {
+      const d = byRec[row.post_id];
+      if (d) d.status = row.status || '未处理';
+      if (row.status && row.status !== '未处理') fresh[row.post_id] = row.status;
+    });
+    localStorage.setItem('st_cache', JSON.stringify(fresh));
+    render();
+  } catch (e) {}
+}
+
+['fTracker','fComp','fSort'].forEach(id => $(id).onchange = () => { shown = PAGE; render(); });
+$('fSearch').oninput = () => { shown = PAGE; render(); };
+$('fVideo').onclick = () => { videoOnly = !videoOnly; $('fVideo').classList.toggle('on', videoOnly); shown = PAGE; render(); };
+$('moreBtn').onclick = () => { shown += PAGE; render(); };
+
+// preset quick filters
+$('presets').innerHTML = '<span class="lbl">快筛</span>';
+PRESETS.forEach(p => {
+  const c = document.createElement('span'); c.className = 'chip2';
+  c.innerHTML = I(p.icon) + esc(p.label);
+  c.onclick = () => { presetOn[p.k] = !presetOn[p.k]; c.classList.toggle('on', presetOn[p.k]); shown = PAGE; render(); };
+  $('presets').appendChild(c);
+});
+
+// trending hashtags among outlier posts
+if (TRENDS.length) {
+  $('trends').innerHTML = '<span class="lbl">爆款热词</span>';
+  TRENDS.forEach(([tag, n]) => {
+    const c = document.createElement('span'); c.className = 'chip2';
+    c.textContent = '#' + tag + ' ' + n;
+    c.onclick = () => { $('fSearch').value = $('fSearch').value === tag ? '' : tag; shown = PAGE; render(); };
+    $('trends').appendChild(c);
+  });
+} else { $('trends').style.display = 'none'; }
+
+render();
+refreshStatuses();
+</script>
+<script>
+(function () {
+  var bs = document.querySelectorAll('.theme button');
+  function mark() { bs.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-t') === vrTheme.get())); }); }
+  bs.forEach(function (b) { b.addEventListener('click', function () { vrTheme.set(b.getAttribute('data-t')); }); });
+  document.addEventListener('themechange', mark);
+  mark();
+})();
+</script>
+</body>
+</html>
