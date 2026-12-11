@@ -27,7 +27,7 @@ SUPABASE_ANON_KEY = os.environ.get("SUPABASE_ANON_KEY", "")  # public key, baked
 # Falls back to sensible defaults so the page still builds before they're set.
 BRAND = os.environ.get("BRAND") or "爆款雷达"
 SYNC_DAY = os.environ.get("SYNC_DAY") or "每周"
-TRACKER_LABEL = {"IG": BRAND + " 竞对"}
+TRACKER_LABEL = {"IG": BRAND + " 竞对", "XHS": "小红书"}
 STATUSES = ["未处理", "拍摄中", "已处理", "跳过"]
 
 # comment-bait CTA patterns — require an explicit gated keyword:
@@ -67,6 +67,9 @@ def _handle(name):
     """Normalise a competitor handle the way sync_content.py does, so the two
     scripts always agree on what '@Nike' and 'instagram.com/nike/' mean."""
     n = (name or "").strip()
+    xhs = re.search(r"/user/profile/([0-9a-f]{24})", n.lower())  # 小红书主页链接
+    if xhs:
+        return xhs.group(1)
     if "instagram.com" in n:
         parts = [p for p in urllib.parse.urlparse(n).path.split("/") if p]
         if not parts or parts[0] in ("p", "reel", "reels", "stories", "tv"):
@@ -99,6 +102,24 @@ def fetch_active_handles(key):
                         for r in rows if r.get("active")) if h}
 
 
+def fetch_xhs_names(key):
+    """小红书账号在表里存的是用户 ID;昵称由 sync_xhs.py 写在 notes「小红书 · 昵称」。"""
+    url = f"{SUPABASE_URL}/rest/v1/competitors?select=username,notes&tracker=eq.XHS"
+    req = urllib.request.Request(url, headers={"apikey": key})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            rows = json.loads(resp.read())
+    except Exception as exc:
+        print(f"  WARNING: cannot read the XHS account names ({exc})")
+        return {}
+    names = {}
+    for r in rows:
+        head, _, nick = (r.get("notes") or "").partition("·")
+        if head.strip() == "小红书" and nick.strip():
+            names[_handle(r.get("username"))] = nick.strip()
+    return names
+
+
 def normalize(r):
     post_id = str(r.get("post_id") or "").strip()
     if not post_id:
@@ -107,10 +128,16 @@ def normalize(r):
     tr = (r.get("transcript") or "")
     brk = (r.get("ai_breakdown") or "")
     er = r.get("engagement_rate") or 0
+    xhs = r.get("tracker") == "XHS"
+    comp = r.get("competitor") or ""
     return {
         "id": post_id,
+        "xhs": xhs,
+        "thumb": (r.get("thumbnail_url") or "") if xhs else "",  # IG 用 embed,不需要
+        "purl": (f"https://www.rednote.com/user/profile/{comp}" if xhs
+                 else f"https://www.instagram.com/{comp}/"),
         "tracker": TRACKER_LABEL.get(r.get("tracker"), r.get("tracker") or "AI Competitors"),
-        "competitor": r.get("competitor") or "",
+        "competitor": comp,
         "caption": caption,
         "transcript": tr if tr not in ("(转录失败)", "(视频不可用)", "(无口播内容)") else "",
         "brk": "" if brk.strip() == "(拆解失败)" else brk[:600],
@@ -280,6 +307,12 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   .embed .ph { position: absolute; inset: 0; display: grid; place-items: center;
     background: linear-gradient(110deg, var(--shim-a) 8%, var(--shim-b) 18%, var(--shim-a) 33%);
     background-size: 200% 100%; animation: shimmer 1.5s linear infinite; }
+  .xcover { position: absolute; inset: 0; display: block; text-decoration: none; }
+  .xcover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .xgo { position: absolute; left: 10px; bottom: 10px; padding: 6px 11px; border-radius: 8px;
+    background: rgba(0,0,0,.66); color: #fff; font-size: 12px; font-weight: 600; }
+  .xcover:hover .xgo { background: #d6223c; }
+  .badge.bxhs { color: #fff; background: #d6223c; border-color: #d6223c; }
   .embed .ph .ic { width: 30px; height: 30px; color: var(--ghost); stroke-width: 1.6; }
   @keyframes shimmer { to { background-position-x: -200%; } }
 
@@ -434,7 +467,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <div class="empty" id="empty" style="display:none"><svg class="ic"><use href="#i-search"/></svg>没有符合条件的帖子</div>
   <div class="more" id="moreWrap" style="display:none"><button id="moreBtn">载入更多</button></div>
 </main>
-<footer>数据来源 Supabase · __SYNC_DAY__自动更新 · 状态更改即时同步全团队 · 视频由 Instagram 官方 embed 播放</footer>
+<footer>数据来源 Supabase · __SYNC_DAY__自动更新 · 状态更改即时同步全团队 · IG 视频由 Instagram 官方 embed 播放 · 小红书点封面看原帖</footer>
 <div id="toast"></div>
 <script id="data" type="application/json">__DATA__</script>
 <script>
@@ -555,6 +588,13 @@ async function setStatus(d, val) {
   render();
 }
 
+// 小红书:封面图,点了去原帖(图片失效就露出后面的图标,不会破图)
+function xhsCover(d) {
+  const img = d.thumb ? '<img src="' + esc(d.thumb) + '" alt="" loading="lazy" draggable="false" referrerpolicy="no-referrer" onerror="this.remove()">' : '';
+  return '<a class="xcover" href="' + esc(d.url) + '" target="_blank" rel="noopener" draggable="false">' + img
+    + '<span class="xgo">' + (d.video ? '▶ 去小红书看视频' : '去小红书看图文') + '</span></a>';
+}
+
 function card(d, idx) {
   const el = document.createElement('div');
   el.className = 'card' + ((d.x || 0) >= 2 ? ' outlier' : '');
@@ -578,11 +618,12 @@ function card(d, idx) {
   const hook = lines[0] || '';
   const tr = (d.transcript && d.transcript !== '(转录失败)' && d.transcript !== '(无口播内容)') ? d.transcript : '';
   el.innerHTML = `
-    <div class="embed" data-pid="${d.id}"><div class="ph"><svg class="ic"><use href="#i-${typeIcon}"/></svg></div></div>
+    <div class="embed" data-pid="${d.id}"><div class="ph"><svg class="ic"><use href="#i-${typeIcon}"/></svg></div>${d.xhs ? xhsCover(d) : ''}</div>
     <div class="meta">
       <div class="row1">
         <span class="handle" title="拖到上方 tab 即可归类">${I('grip')}</span>
-        <a class="who" href="https://www.instagram.com/${d.competitor}/" target="_blank">@${d.competitor}</a>
+        <a class="who" href="${esc(d.purl)}" target="_blank" rel="noopener">@${esc(d.competitor)}</a>
+        ${d.xhs ? '<span class="badge bxhs">小红书</span>' : ''}
         <span class="badge">${d.type || '-'}</span>
         ${days !== null && days <= 7 ? '<span class="badge bnew">' + I('star') + '新帖</span>' : ''}
         ${horse ? '<span class="badge bhorse">' + I('zap') + '黑马</span>' : ''}
@@ -605,7 +646,7 @@ function card(d, idx) {
         ${tr ? '<button class="abtn mic" title="复制视频口播逐字稿">' + I('mic') + '口播</button>' : ''}
         ${d.my ? '<button class="abtn minec" title="复制我的改写口播稿(可直接拍)">' + I('mic') + '我的稿</button>' : ''}
         <button class="abtn brief" title="复制拍摄 Brief(数据+Hook+AI拆解+我的稿+口播稿+文案)">${I('clip')}Brief</button>
-        <a class="abtn" href="${d.url}" target="_blank" title="打开 Instagram 原帖">${I('ext')}</a></div>
+        <a class="abtn" href="${esc(d.url)}" target="_blank" rel="noopener" title="打开${d.xhs ? '小红书' : ' Instagram '}原帖">${I('ext')}</a></div>
     </div>`;
   const capEl = el.querySelector('.cap');
   const restTxt = lines.slice(1).join('\\n');
@@ -638,7 +679,7 @@ function card(d, idx) {
     parts.push('——— 完整文案 ———', d.caption || '');
     navigator.clipboard.writeText(parts.join(NL)).then(() => toast('✓ Brief 已复制,可直接发给拍摄/剪辑', true));
   };
-  io.observe(el.querySelector('.embed'));
+  if (!d.xhs) io.observe(el.querySelector('.embed'));  // 小红书没有 embed,用封面图
   return el;
 }
 
@@ -1160,10 +1201,10 @@ function renderWork() {
   if (!shoot.length) sl.innerHTML = '<div class="none">队列是空的 — Marketer 去爆款雷达挑几条拖进「拍摄中」</div>';
   shoot.forEach(d => {
     const r = document.createElement('div'); r.className = 'row';
-    r.innerHTML = '<a class="who2" href="https://www.instagram.com/' + d.competitor + '/" target="_blank">@' + esc(d.competitor) + '</a>'
+    r.innerHTML = '<a class="who2" href="' + esc(d.purl) + '" target="_blank">@' + esc(d.competitor) + '</a>'
       + ((d.x || 0) >= 2 ? '<span class="xb">×' + d.x + '</span>' : '')
       + '<span class="hookline">' + esc(firstLine(d.caption)) + '</span>'
-      + '<a class="pill" href="' + d.url + '" target="_blank">' + I('ext') + '原帖</a>'
+      + '<a class="pill" href="' + esc(d.url) + '" target="_blank">' + I('ext') + '原帖</a>'
       + pillBtn('ok', 'check', '完成') + pillBtn('bad', 'x', '退回');
     const btns = r.querySelectorAll('button');
     btns[0].onclick = () => setStatus(d, '已处理');
@@ -1178,10 +1219,10 @@ function renderWork() {
   picks.forEach(d => {
     const r = document.createElement('div'); r.className = 'row';
     r.innerHTML = '<span class="xb">×' + d.x + '</span>'
-      + '<a class="who2" href="https://www.instagram.com/' + d.competitor + '/" target="_blank">@' + esc(d.competitor) + '</a>'
+      + '<a class="who2" href="' + esc(d.purl) + '" target="_blank">@' + esc(d.competitor) + '</a>'
       + '<span class="hookline">' + esc(firstLine(d.caption))
       + '<small>🔥' + d.score + ' · ER ' + d.er + '% · 💬' + fmt(d.comments) + '</small></span>'
-      + '<a class="pill" href="' + d.url + '" target="_blank">' + I('ext') + '原帖</a>'
+      + '<a class="pill" href="' + esc(d.url) + '" target="_blank">' + I('ext') + '原帖</a>'
       + pillBtn('ok', 'video', '选中拍摄') + pillBtn('bad', 'x', '跳过');
     const btns = r.querySelectorAll('button');
     btns[0].onclick = () => setStatus(d, '拍摄中');
@@ -1284,6 +1325,13 @@ def main():
         elif unique:
             print("  WARNING: that would hide every post - skipping the active "
                   "filter. Check the usernames in the competitors table.")
+
+    # 小红书:ID 换成昵称再显示(要在 active 过滤之后,过滤是用 ID 比对的)
+    if any(p["xhs"] for p in unique):
+        names = fetch_xhs_names(svc)
+        for p in unique:
+            if p["xhs"]:
+                p["competitor"] = names.get(p["competitor"], "小红书 " + p["competitor"][-4:])
 
     # outlier multiplier: post score vs the account's own median score
     import statistics
