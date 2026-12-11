@@ -183,7 +183,7 @@ def to_rows(pages, posts, h, today):
     """→ (专页名称, 粉丝数, 抓到几篇, 要入库的 rows)"""
     page = next((p for p in pages if not p.get("error")
                  and (p.get("followers") or p.get("likes"))), {})
-    name = str(page.get("title") or "").strip()
+    name = str(page.get("title") or "").split(" | ")[0].strip()  # 「名称 | 城市」只要名称
     followers = xhs.num(page.get("followers")) or xhs.num(page.get("likes"))
     good = [p for p in posts if not p.get("error") and p.get("postId")]
     if not followers:
