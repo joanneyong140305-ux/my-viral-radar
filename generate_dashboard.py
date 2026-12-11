@@ -27,7 +27,8 @@ SUPABASE_ANON_KEY = os.environ.get("SUPABASE_ANON_KEY", "")  # public key, baked
 # Falls back to sensible defaults so the page still builds before they're set.
 BRAND = os.environ.get("BRAND") or "爆款雷达"
 SYNC_DAY = os.environ.get("SYNC_DAY") or "每周"
-TRACKER_LABEL = {"IG": BRAND + " 竞对", "XHS": "小红书"}
+TRACKER_LABEL = {"IG": BRAND + " 竞对", "XHS": "小红书", "FB": "Facebook"}
+PLAT = {"XHS": "xhs", "FB": "fb"}  # 其余都算 IG
 STATUSES = ["未处理", "拍摄中", "已处理", "跳过"]
 
 # comment-bait CTA patterns — require an explicit gated keyword:
@@ -70,6 +71,14 @@ def _handle(name):
     xhs = re.search(r"/user/profile/([0-9a-f]{24})", n.lower())  # 小红书主页链接
     if xhs:
         return xhs.group(1)
+    if "facebook.com" in n:  # Facebook 专页链接(和 sync_fb.handle 一致)
+        u = urllib.parse.urlparse(n if "://" in n else "https://" + n)
+        parts = [p for p in u.path.split("/") if p]
+        if not parts or parts[0] == "share":
+            return ""
+        if parts[0] == "profile.php":
+            return (urllib.parse.parse_qs(u.query).get("id") or [""])[0]
+        n = parts[-1] if parts[0] in ("people", "p") and len(parts) > 1 else parts[0]
     if "instagram.com" in n:
         parts = [p for p in urllib.parse.urlparse(n).path.split("/") if p]
         if not parts or parts[0] in ("p", "reel", "reels", "stories", "tv"):
@@ -102,21 +111,21 @@ def fetch_active_handles(key):
                         for r in rows if r.get("active")) if h}
 
 
-def fetch_xhs_names(key):
-    """小红书账号在表里存的是用户 ID;昵称由 sync_xhs.py 写在 notes「小红书 · 昵称」。"""
-    url = f"{SUPABASE_URL}/rest/v1/competitors?select=username,notes&tracker=eq.XHS"
+def fetch_names(key):
+    """小红书 / Facebook 的显示名称,由 sync 写在 notes「小红书 · 昵称」「Facebook · 名称」。"""
+    url = f"{SUPABASE_URL}/rest/v1/competitors?select=username,tracker,notes&tracker=in.(XHS,FB)"
     req = urllib.request.Request(url, headers={"apikey": key})
     try:
         with urllib.request.urlopen(req, timeout=60) as resp:
             rows = json.loads(resp.read())
     except Exception as exc:
-        print(f"  WARNING: cannot read the XHS account names ({exc})")
+        print(f"  WARNING: cannot read the account names ({exc})")
         return {}
     names = {}
     for r in rows:
         head, _, nick = (r.get("notes") or "").partition("·")
-        if head.strip() == "小红书" and nick.strip():
-            names[_handle(r.get("username"))] = nick.strip()
+        if head.strip() in ("小红书", "Facebook") and nick.strip():
+            names[(PLAT.get(r.get("tracker")), _handle(r.get("username")))] = nick.strip()
     return names
 
 
@@ -128,14 +137,15 @@ def normalize(r):
     tr = (r.get("transcript") or "")
     brk = (r.get("ai_breakdown") or "")
     er = r.get("engagement_rate") or 0
-    xhs = r.get("tracker") == "XHS"
+    plat = PLAT.get(r.get("tracker"), "ig")
     comp = r.get("competitor") or ""
     return {
         "id": post_id,
-        "xhs": xhs,
-        "thumb": (r.get("thumbnail_url") or "") if xhs else "",  # IG 用 embed,不需要
-        "purl": (f"https://www.rednote.com/user/profile/{comp}" if xhs
-                 else f"https://www.instagram.com/{comp}/"),
+        "plat": plat,
+        "thumb": (r.get("thumbnail_url") or "") if plat != "ig" else "",  # IG 用 embed,不需要
+        "purl": {"xhs": "https://www.rednote.com/user/profile/",
+                 "fb": "https://www.facebook.com/"}.get(plat, "https://www.instagram.com/")
+                + comp + ("/" if plat == "ig" else ""),
         "tracker": TRACKER_LABEL.get(r.get("tracker"), r.get("tracker") or "AI Competitors"),
         "competitor": comp,
         "caption": caption,
@@ -268,6 +278,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   .plat[aria-selected="true"] .cnt { background: var(--pc); color: #fff; }
   .plat[data-p="ig"] { --pc: #c13584; }
   .plat[data-p="xhs"] { --pc: #d6223c; }
+  .plat[data-p="fb"] { --pc: #1877f2; }
+  @media (max-width: 480px) { .plats { gap: 0; } .plat { padding: 9px 8px; font-size: 14px; gap: 6px; } }
   .tabs { display: flex; gap: 7px; flex-wrap: wrap; max-width: 1440px; margin: 12px auto 0; }
   .trow { display: flex; align-items: flex-start; gap: 10px; max-width: 1440px; margin: 12px auto 0; }
   .trow .tabs { flex: 1; margin: 0; }
@@ -517,9 +529,10 @@ function toast(msg, ok) {
 }
 
 // filters
-// 平台 tab:IG 一个、小红书一个。选了哪个会记住,也可以用网址 #xhs / #ig 直接打开
-const PLATS = [['ig', 'Instagram'], ['xhs', '小红书']];
-const platOf = d => d.xhs ? 'xhs' : 'ig';
+// 平台 tab:一个平台一个。选了哪个会记住,也可以用网址 #ig / #xhs / #fb 直接打开
+const PLATS = [['ig', 'Instagram'], ['xhs', '小红书'], ['fb', 'Facebook']];
+const PLAT_NAME = Object.fromEntries(PLATS);
+const platOf = d => d.plat;
 let plat = 'ig';
 try { plat = localStorage.getItem('vr-plat') || 'ig'; } catch (e) {}
 if (PLATS.some(p => '#' + p[0] === location.hash)) plat = location.hash.slice(1);
@@ -630,11 +643,11 @@ async function setStatus(d, val) {
   render();
 }
 
-// 小红书:封面图,点了去原帖(图片失效就露出后面的图标,不会破图)
-function xhsCover(d) {
+// 小红书 / Facebook:封面图,点了去原帖(图片失效就露出后面的图标,不会破图)
+function coverLink(d) {
   const img = d.thumb ? '<img src="' + esc(d.thumb) + '" alt="" loading="lazy" draggable="false" referrerpolicy="no-referrer" onerror="this.remove()">' : '';
   return '<a class="xcover" href="' + esc(d.url) + '" target="_blank" rel="noopener" draggable="false">' + img
-    + '<span class="xgo">' + (d.video ? '▶ 去小红书看视频' : '去小红书看图文') + '</span></a>';
+    + '<span class="xgo">' + (d.video ? '▶ ' : '') + '去' + (d.plat === 'fb' ? ' Facebook ' : '小红书') + (d.video ? '看视频' : '看图文') + '</span></a>';
 }
 
 function card(d, idx) {
@@ -660,7 +673,7 @@ function card(d, idx) {
   const hook = lines[0] || '';
   const tr = (d.transcript && d.transcript !== '(转录失败)' && d.transcript !== '(无口播内容)') ? d.transcript : '';
   el.innerHTML = `
-    <div class="embed" data-pid="${d.id}"><div class="ph"><svg class="ic"><use href="#i-${typeIcon}"/></svg></div>${d.xhs ? xhsCover(d) : ''}</div>
+    <div class="embed" data-pid="${d.id}"><div class="ph"><svg class="ic"><use href="#i-${typeIcon}"/></svg></div>${d.plat !== 'ig' ? coverLink(d) : ''}</div>
     <div class="meta">
       <div class="row1">
         <span class="handle" title="拖到上方 tab 即可归类">${I('grip')}</span>
@@ -687,7 +700,7 @@ function card(d, idx) {
         ${tr ? '<button class="abtn mic" title="复制视频口播逐字稿">' + I('mic') + '口播</button>' : ''}
         ${d.my ? '<button class="abtn minec" title="复制我的改写口播稿(可直接拍)">' + I('mic') + '我的稿</button>' : ''}
         <button class="abtn brief" title="复制拍摄 Brief(数据+Hook+AI拆解+我的稿+口播稿+文案)">${I('clip')}Brief</button>
-        <a class="abtn" href="${esc(d.url)}" target="_blank" rel="noopener" title="打开${d.xhs ? '小红书' : ' Instagram '}原帖">${I('ext')}</a></div>
+        <a class="abtn" href="${esc(d.url)}" target="_blank" rel="noopener" title="打开 ${PLAT_NAME[d.plat]} 原帖">${I('ext')}</a></div>
     </div>`;
   const capEl = el.querySelector('.cap');
   const restTxt = lines.slice(1).join('\\n');
@@ -720,7 +733,7 @@ function card(d, idx) {
     parts.push('——— 完整文案 ———', d.caption || '');
     navigator.clipboard.writeText(parts.join(NL)).then(() => toast('✓ Brief 已复制,可直接发给拍摄/剪辑', true));
   };
-  if (!d.xhs) io.observe(el.querySelector('.embed'));  // 小红书没有 embed,用封面图
+  if (d.plat === 'ig') io.observe(el.querySelector('.embed'));  // 其他平台没有 embed,用封面图
   return el;
 }
 
@@ -1371,32 +1384,33 @@ def main():
             print("  WARNING: that would hide every post - skipping the active "
                   "filter. Check the usernames in the competitors table.")
 
-    # 小红书:ID 换成昵称再显示(要在 active 过滤之后,过滤是用 ID 比对的)
-    if any(p["xhs"] for p in unique):
-        names = fetch_xhs_names(svc)
+    # 小红书 / Facebook:ID 换成名称再显示(要在 active 过滤之后,过滤是用 ID 比对的)
+    if any(p["plat"] != "ig" for p in unique):
+        names = fetch_names(svc)
         for p in unique:
-            if p["xhs"]:
-                p["competitor"] = names.get(p["competitor"], "小红书 " + p["competitor"][-4:])
+            if p["plat"] != "ig":
+                fallback = "小红书 " + p["competitor"][-4:] if p["plat"] == "xhs" else p["competitor"]
+                p["competitor"] = names.get((p["plat"], p["competitor"]), fallback)
 
     # outlier multiplier: post score vs the account's own median score
     import statistics
     by_comp = {}
     for p in unique:
-        by_comp.setdefault(p["competitor"], []).append(p["score"] or 0)
+        by_comp.setdefault((p["plat"], p["competitor"]), []).append(p["score"] or 0)
     for p in unique:
-        scores = [s for s in by_comp[p["competitor"]] if s > 0]
+        scores = [s for s in by_comp[(p["plat"], p["competitor"])] if s > 0]
         med = statistics.median(scores) if len(scores) >= 3 else 0
         p["x"] = round((p["score"] or 0) / med, 1) if med > 0 else 0
 
     # trending hashtags among outlier posts
     from collections import Counter
-    cnt = {"ig": Counter(), "xhs": Counter()}  # 两个平台分开算
+    cnt = {"ig": Counter(), "xhs": Counter(), "fb": Counter()}  # 每个平台分开算
     for p in unique:
         if (p.get("x") or 0) >= 2 or (p["score"] or 0) >= 10:
             for tag in re.split(r"[,\s]+", p.get("tags") or ""):
                 tag = tag.strip().lstrip("#").lower()
                 if len(tag) >= 2:
-                    cnt["xhs" if p["xhs"] else "ig"][tag] += 1
+                    cnt[p["plat"]][tag] += 1
     trends = {k: [[t, n] for t, n in c.most_common(15) if n >= 2][:10] for k, c in cnt.items()}
 
     myt = timezone(timedelta(hours=8))
