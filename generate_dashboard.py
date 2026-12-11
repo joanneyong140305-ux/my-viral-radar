@@ -257,6 +257,17 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   .btn:active { transform: scale(.97); }
   .btn.on { border-color: var(--accent); color: var(--accent); background: rgba(94,161,255,.08); }
 
+  .plats { display: flex; gap: 4px; max-width: 1440px; margin: 10px auto 0; border-bottom: 1px solid var(--border); }
+  .plat { appearance: none; background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px;
+    padding: 9px 16px; font: 600 15px var(--font); color: var(--muted); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px; transition: color .18s, border-color .18s; }
+  .plat:hover { color: var(--text); }
+  .plat .cnt { font-family: var(--disp); font-weight: 600; font-size: 11.5px; padding: 1px 8px;
+    border-radius: 999px; background: var(--cnt-bg); }
+  .plat[aria-selected="true"] { color: var(--text); border-bottom-color: var(--pc); }
+  .plat[aria-selected="true"] .cnt { background: var(--pc); color: #fff; }
+  .plat[data-p="ig"] { --pc: #c13584; }
+  .plat[data-p="xhs"] { --pc: #d6223c; }
   .tabs { display: flex; gap: 7px; flex-wrap: wrap; max-width: 1440px; margin: 12px auto 0; }
   .trow { display: flex; align-items: flex-start; gap: 10px; max-width: 1440px; margin: 12px auto 0; }
   .trow .tabs { flex: 1; margin: 0; }
@@ -312,7 +323,6 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   .xgo { position: absolute; left: 10px; bottom: 10px; padding: 6px 11px; border-radius: 8px;
     background: rgba(0,0,0,.66); color: #fff; font-size: 12px; font-weight: 600; }
   .xcover:hover .xgo { background: #d6223c; }
-  .badge.bxhs { color: #fff; background: #d6223c; border-color: #d6223c; }
   .embed .ph .ic { width: 30px; height: 30px; color: var(--ghost); stroke-width: 1.6; }
   @keyframes shimmer { to { background-position-x: -200%; } }
 
@@ -438,8 +448,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     </div>
     <div class="search"><svg class="ic"><use href="#i-search"/></svg>
       <input id="fSearch" placeholder="搜文案 / hashtag / 账号"></div>
-    <select id="fTracker"><option value="">全部 Tracker</option></select>
-    <select id="fComp"><option value="">全部 Competitor</option></select>
+    <select id="fComp"><option value="">全部账号</option></select>
     <select id="fSort">
       <option value="x">按 爆款倍数 (vs 自家平均)</option>
       <option value="score">按 Viral Score</option>
@@ -452,6 +461,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
     <a class="btn" href="team.html" target="_top" title="工作台"><svg class="ic"><use href="#i-users"/></svg>工作台</a>
   </div>
+  <div class="plats" id="plats" role="tablist" aria-label="平台"></div>
   <div class="trow"><div class="tabs" id="tabs"></div>
     <div class="theme" role="group" aria-label="主题">
       <button type="button" data-t="light" title="浅色" aria-label="浅色"><svg class="ic"><use href="#i-sun"/></svg></button>
@@ -507,9 +517,41 @@ function toast(msg, ok) {
 }
 
 // filters
-const comps = [...new Set(DATA.map(d => d.competitor))].sort();
-comps.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = '@'+c; $('fComp').appendChild(o); });
-[...new Set(DATA.map(d => d.tracker))].forEach(t => { const o = document.createElement('option'); o.value = t; o.textContent = t; $('fTracker').appendChild(o); });
+// 平台 tab:IG 一个、小红书一个。选了哪个会记住,也可以用网址 #xhs / #ig 直接打开
+const PLATS = [['ig', 'Instagram'], ['xhs', '小红书']];
+const platOf = d => d.xhs ? 'xhs' : 'ig';
+let plat = 'ig';
+try { plat = localStorage.getItem('vr-plat') || 'ig'; } catch (e) {}
+if (PLATS.some(p => '#' + p[0] === location.hash)) plat = location.hash.slice(1);
+if (!PLATS.some(p => p[0] === plat)) plat = 'ig';
+
+function setPlat(p) {
+  plat = p; shown = PAGE;
+  try { localStorage.setItem('vr-plat', p); } catch (e) {}
+  fillComps(); renderPlats(); renderTrends(); render();
+  window.scrollTo(0, 0);
+}
+
+function renderPlats() {
+  $('plats').innerHTML = '';
+  PLATS.forEach(([k, label]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'plat'; b.dataset.p = k;
+    b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === plat));
+    b.innerHTML = label + ' <span class="cnt">' + DATA.filter(d => platOf(d) === k).length + '</span>';
+    b.onclick = () => setPlat(k);
+    $('plats').appendChild(b);
+  });
+}
+
+// 账号下拉只放目前这个平台的账号
+function fillComps() {
+  const sel = $('fComp'); sel.innerHTML = '<option value="">全部账号</option>';
+  [...new Set(DATA.filter(d => platOf(d) === plat).map(d => d.competitor))].sort().forEach(c => {
+    const o = document.createElement('option'); o.value = c; o.textContent = '@' + c; sel.appendChild(o);
+  });
+}
+fillComps();
 
 function matchQ(d) {
   const q = ($('fSearch').value || '').trim().toLowerCase();
@@ -517,8 +559,8 @@ function matchQ(d) {
 }
 
 function basePool() {
-  const t = $('fTracker').value, c = $('fComp').value;
-  return DATA.filter(d => (!t || d.tracker === t) && (!c || d.competitor === c) && (!videoOnly || d.video)
+  const c = $('fComp').value;
+  return DATA.filter(d => platOf(d) === plat && (!c || d.competitor === c) && (!videoOnly || d.video)
     && matchQ(d) && PRESETS.every(p => !presetOn[p.k] || p.f(d)));
 }
 
@@ -623,7 +665,6 @@ function card(d, idx) {
       <div class="row1">
         <span class="handle" title="拖到上方 tab 即可归类">${I('grip')}</span>
         <a class="who" href="${esc(d.purl)}" target="_blank" rel="noopener">@${esc(d.competitor)}</a>
-        ${d.xhs ? '<span class="badge bxhs">小红书</span>' : ''}
         <span class="badge">${d.type || '-'}</span>
         ${days !== null && days <= 7 ? '<span class="badge bnew">' + I('star') + '新帖</span>' : ''}
         ${horse ? '<span class="badge bhorse">' + I('zap') + '黑马</span>' : ''}
@@ -726,7 +767,7 @@ async function refreshStatuses() {
   } catch (e) {}
 }
 
-['fTracker','fComp','fSort'].forEach(id => $(id).onchange = () => { shown = PAGE; render(); });
+['fComp','fSort'].forEach(id => $(id).onchange = () => { shown = PAGE; render(); });
 $('fSearch').oninput = () => { shown = PAGE; render(); };
 $('fVideo').onclick = () => { videoOnly = !videoOnly; $('fVideo').classList.toggle('on', videoOnly); shown = PAGE; render(); };
 $('moreBtn').onclick = () => { shown += PAGE; render(); };
@@ -741,15 +782,19 @@ PRESETS.forEach(p => {
 });
 
 // trending hashtags among outlier posts
-if (TRENDS.length) {
+function renderTrends() {
+  const list = TRENDS[plat] || [];
+  $('trends').style.display = list.length ? '' : 'none';
   $('trends').innerHTML = '<span class="lbl">爆款热词</span>';
-  TRENDS.forEach(([tag, n]) => {
+  list.forEach(([tag, n]) => {
     const c = document.createElement('span'); c.className = 'chip2';
     c.textContent = '#' + tag + ' ' + n;
     c.onclick = () => { $('fSearch').value = $('fSearch').value === tag ? '' : tag; shown = PAGE; render(); };
     $('trends').appendChild(c);
   });
-} else { $('trends').style.display = 'none'; }
+}
+renderPlats();
+renderTrends();
 
 render();
 refreshStatuses();
@@ -1345,14 +1390,14 @@ def main():
 
     # trending hashtags among outlier posts
     from collections import Counter
-    cnt = Counter()
+    cnt = {"ig": Counter(), "xhs": Counter()}  # 两个平台分开算
     for p in unique:
         if (p.get("x") or 0) >= 2 or (p["score"] or 0) >= 10:
             for tag in re.split(r"[,\s]+", p.get("tags") or ""):
                 tag = tag.strip().lstrip("#").lower()
                 if len(tag) >= 2:
-                    cnt[tag] += 1
-    trends = [[t, n] for t, n in cnt.most_common(15) if n >= 2][:10]
+                    cnt["xhs" if p["xhs"] else "ig"][tag] += 1
+    trends = {k: [[t, n] for t, n in c.most_common(15) if n >= 2][:10] for k, c in cnt.items()}
 
     myt = timezone(timedelta(hours=8))
     updated = datetime.now(myt).strftime("%Y-%m-%d %H:%M") + " (GMT+8)"
